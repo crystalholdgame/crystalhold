@@ -170,6 +170,11 @@ public class MainActivity extends ComponentActivity {
         }
 
         @JavascriptInterface
+        public void gameMuted(boolean muted) {
+            if (ads != null) ads.setGameMuted(muted);
+        }
+
+        @JavascriptInterface
         public void buyRemoveAds() {
             runOnUiThread(() -> billing.buyRemoveAds());
         }

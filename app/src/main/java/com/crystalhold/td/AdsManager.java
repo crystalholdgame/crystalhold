@@ -1,6 +1,10 @@
 package com.crystalhold.td;
 
 import android.app.Activity;
+import android.content.Context;
+import android.media.AudioManager;
+import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -35,6 +39,33 @@ class AdsManager {
     private RewardedAd rewarded;
     private InterstitialAd interstitial;
     private boolean loadingRewarded, loadingInterstitial;
+    private boolean musicWasPlaying;
+    private volatile boolean gameMuted;
+
+    void setGameMuted(boolean m) { gameMuted = m; }
+
+    /* A video ad takes the audio from music apps (Spotify etc.). Remember if the player's own music
+       was playing before the ad and press "play" for it again when the ad closes. */
+    private void noteMusicBeforeAd() {
+        try {
+            AudioManager am = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
+            musicWasPlaying = gameMuted && am != null && am.isMusicActive();
+        } catch (Exception e) { musicWasPlaying = false; }
+    }
+
+    private void resumeMusicAfterAd() {
+        if (!musicWasPlaying) return;
+        musicWasPlaying = false;
+        handler.postDelayed(() -> {
+            try {
+                AudioManager am = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
+                if (am == null || am.isMusicActive()) return;
+                long t = SystemClock.uptimeMillis();
+                am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY, 0));
+                am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY, 0));
+            } catch (Exception ignored) { }
+        }, 700);
+    }
 
     AdsManager(Activity activity, MainActivity.JsSink sink, MainActivity.AdFreeCheck adFree) {
         this.activity = activity;
@@ -123,17 +154,20 @@ class AdsManager {
         final boolean[] earned = {false};
         RewardedAd ad = rewarded;
         rewarded = null;
+        noteMusicBeforeAd();
         ad.setFullScreenContentCallback(new FullScreenContentCallback() {
             @Override
             public void onAdDismissedFullScreenContent() {
                 reportReward(tag, earned[0]);
                 loadRewarded();
+                resumeMusicAfterAd();
             }
 
             @Override
             public void onAdFailedToShowFullScreenContent(@NonNull AdError error) {
                 reportReward(tag, false);
                 loadRewarded();
+                resumeMusicAfterAd();
             }
         });
         ad.show(activity, rewardItem -> earned[0] = true);
@@ -147,17 +181,20 @@ class AdsManager {
         }
         InterstitialAd ad = interstitial;
         interstitial = null;
+        noteMusicBeforeAd();
         ad.setFullScreenContentCallback(new FullScreenContentCallback() {
             @Override
             public void onAdDismissedFullScreenContent() {
                 sink.js("window.__onInterDone&&__onInterDone()");
                 loadInterstitial();
+                resumeMusicAfterAd();
             }
 
             @Override
             public void onAdFailedToShowFullScreenContent(@NonNull AdError error) {
                 sink.js("window.__onInterDone&&__onInterDone()");
                 loadInterstitial();
+                resumeMusicAfterAd();
             }
         });
         ad.show(activity);

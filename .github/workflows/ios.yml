@@ -64,3 +64,62 @@ jobs:
         with:
           name: ios-simulator-${{ github.run_number }}
           path: ios/shots
+
+  appstore:
+    # Signed build + upload to App Store Connect (TestFlight). Runs only by hand, once the Apple account secrets exist:
+    # APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the .p8 file content), ADMOB_IOS_APP_ID.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ADMOB_IOS_APP_ID: ${{ secrets.ADMOB_IOS_APP_ID }}
+    steps:
+      - name: Check the Apple secrets
+        run: |
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
+            if [ -z "${!v}" ]; then echo "::error::Secret $v is missing - add it in GitHub → Settings → Secrets → Actions"; exit 1; fi
+          done
+
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: |
+          if [ -n "$ADMOB_IOS_APP_ID" ]; then sed -i '' "s#ADMOB_APP_ID: .*#ADMOB_APP_ID: $ADMOB_IOS_APP_ID#" project.yml; fi
+          sed -i '' "s#CURRENT_PROJECT_VERSION: .*#CURRENT_PROJECT_VERSION: \"${{ github.run_number }}\"#" project.yml
+          xcodegen generate
+
+      - name: Archive and export the signed app
+        working-directory: ios
+        run: |
+          set -o pipefail
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          KEY=~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          xcodebuild -project Crystalhold.xcodeproj -scheme Crystalhold -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/Crystalhold.xcarchive \
+            DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID \
+            archive | tail -n 40
+          cat > build/export.plist <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>destination</key><string>upload</string>
+          </dict></plist>
+          PL
+          xcodebuild -exportArchive -archivePath build/Crystalhold.xcarchive -exportOptionsPlist build/export.plist \
+            -exportPath build/export -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY" -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID | tail -n 40
+          echo "Uploaded to App Store Connect (destination=upload). It appears in TestFlight after processing."

@@ -116,4 +116,4 @@ A classic offline TD game you can play anywhere. Can you protect the crystal?
 
 ## Screenshots
 
-`store/appstore/iphone-6.9/` (2868 × 1320) and `store/appstore/ipad-13/` (2752 × 2064).
+`store/appstore/iphone-6.9/` (2868 × 1320, en + ar). The app is iPhone-only, so no iPad screenshots are needed.

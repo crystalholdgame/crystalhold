@@ -46,9 +46,12 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
         NotificationCenter.default.addObserver(self, selector: #selector(didBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
+    /// Test runs in CI pass -ciLevel: no ad/consent screens, and a level starts by itself.
+    private let ciRun = ProcessInfo.processInfo.arguments.contains("-ciLevel")
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        ads.start()
+        if !ciRun { ads.start() }
     }
 
     override var prefersStatusBarHidden: Bool { true }
@@ -76,6 +79,11 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
         loaded = true
         pushState()
         store.notifyGame(fresh: false)
+        if ciRun {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
+                self?.js("try{document.querySelectorAll('.diffask').forEach(function(d){d.remove()});S.seenTut=true;startLevel(4);}catch(e){document.title='ERR '+e}")
+            }
+        }
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {

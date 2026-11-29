@@ -583,6 +583,7 @@ const STR={
   it_meteor:['النيزك','Meteor','Meteor'],it_meteorD:['ضربة هائلة على مكان تختاره','A huge strike where you tap','Et enormt nedslag der du trykker'],
   it_squad:['كتيبة النخبة','Elite Squad','Elitetropp'],it_squadD:['فارسان ورامِيا نشاب يحرسون الطريق حتى يسقطوا','2 knights + 2 crossbowmen guard the road until they fall','2 riddere + 2 armbrøstskyttere vokter veien til de faller'],
   tapSquad:['اضغط على الطريق لوضع الكتيبة','Tap the road to place the squad','Trykk på veien for å plassere troppen'],squadRoad:['ضع الكتيبة على الطريق','Place the squad on the road','Plasser troppen på veien'],squadMax:['لديك 8 جنود في الميدان — انتظر حتى يسقط بعضهم','8 soldiers are already fighting — wait until some fall','8 soldater kjemper allerede – vent til noen faller'],
+  restoreBuys:['استعادة المشتريات','Restore purchases','Gjenopprett kjøp'],
   it_shield:['درع الكريستال','Crystal shield','Krystallskjold'],it_shieldD:['لا تخسر أرواحًا لمدة 15 ثانية','No lives lost for 15 seconds','Ingen liv tapes i 15 sekunder'],
   adGems:['شاهد إعلانًا: +{0} 💎','Watch an ad: +{0} 💎','Se en reklame: +{0} 💎'],adGemsLeft:['{0} متبقية اليوم','{0} left today','{0} igjen i dag'],adGemsNone:['عُد غدًا لمزيد من الجواهر','Come back tomorrow for more gems','Kom tilbake i morgen for flere edelsteiner'],
   gemPack:['{0} جوهرة','{0} gems','{0} edelsteiner'],gemsGot:['+{0} 💎','+{0} 💎','+{0} 💎'],notEnoughGems:['جواهر غير كافية','Not enough gems','Ikke nok edelsteiner'],
@@ -2963,6 +2964,7 @@ function renderShop(){gemInit();updGems();if(APP){try{STORE.prices=JSON.parse(ap
   if(APP)for(const pk of GEMPACKS){const pr=(STORE.prices||{})[pk.id]||'';const c=document.createElement('div');c.className='shop-card';
     c.innerHTML=`<span class="ic">${pk.ic}</span><b>${t('gemPack',pk.n)}</b><span class="d"></span><button class="money">${pr||t('buyN')}</button>`;
     c.querySelector('button').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.buy(pk.id));});gb.appendChild(c);}
+  if(window.__IOS&&APP&&APP.restore){const c=document.createElement('div');c.className='shop-card';c.innerHTML=`<span class="ic">↺</span><b>${t('restoreBuys')}</b><span class="d"></span><button>${t('restoreBuys')}</button>`;c.querySelector('button').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.restore());});gb.appendChild(c);}
 }
 function buyItem(id){gemInit();const it=ITEMS.find(x=>x.id===id);if((S.gems||0)<it.cost){showHint(t('notEnoughGems'));setTimeout(()=>showHint(null),1800);return;}
   S.gems-=it.cost;S.inv[id]=(S.inv[id]||0)+1;save();sfx('coin');renderShop();}

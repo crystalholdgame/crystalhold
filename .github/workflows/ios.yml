@@ -47,6 +47,17 @@ jobs:
           sleep 20; xcrun simctl io "$UDID" screenshot shots/shot2.png
           xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "Crystalhold"' --style compact > shots/log.txt 2>&1 || true
 
+      - name: Print screenshots into the log
+        if: always()
+        working-directory: ios/shots
+        run: |
+          for f in shot1 shot2; do
+            [ -f $f.png ] || continue
+            sips -Z 1000 -s format jpeg -s formatOptions 70 $f.png --out $f.jpg >/dev/null
+            echo "==BEGIN $f=="; base64 -i $f.jpg | tr -d '\n'; echo; echo "==END $f=="
+          done
+          grep -iE "error|exception|fail|js" log.txt | grep -v "^$" | head -60 || true
+
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

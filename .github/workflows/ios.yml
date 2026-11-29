@@ -54,7 +54,7 @@ jobs:
           for f in shot1 shot2; do
             [ -f $f.png ] || continue
             sips -Z 1000 -s format jpeg -s formatOptions 70 $f.png --out $f.jpg >/dev/null
-            echo "==BEGIN $f=="; base64 -i $f.jpg | tr -d '\n'; echo; echo "==END $f=="
+            echo "==BEGIN $f=="; base64 -i $f.jpg | tr -d '\n' | fold -w 800; echo; echo "==END $f=="
           done
           grep -iE "error|exception|fail|js" log.txt | grep -v "^$" | head -60 || true
 

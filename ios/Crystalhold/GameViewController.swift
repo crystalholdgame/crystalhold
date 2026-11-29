@@ -47,7 +47,11 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
     }
 
     /// Test runs in CI pass -ciLevel: no ad/consent screens, and a level starts by itself.
+    #if DEBUG
     private let ciRun = ProcessInfo.processInfo.arguments.contains("-ciLevel")
+    #else
+    private let ciRun = false  // never in App Store builds
+    #endif
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)

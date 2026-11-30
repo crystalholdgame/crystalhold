@@ -130,6 +130,10 @@ function renderMini(){var box=document.getElementById('lbMini');if(!box)return;v
   var cc=tab==='c'?st().cc:'';var res=cache[cc||'w']||(S.lbCache&&S.lbCache[cc||'w'])||null;
   box.innerHTML=head(false)+'<div class="lbrows">'+boardHTML(res,10)+'</div>';
   if(!cache[cc||'w']||Date.now()-cache[cc||'w'].t>120000)fetchBoard(cc).then(function(){if(!document.getElementById('menu').hidden)renderMini();}).catch(function(){});}
+window.lbRenderTop=function(){var b=document.getElementById('wTop');if(!b)return;if(!lbAvail()){b.hidden=true;return;}
+  var res=cache.w||(S.lbCache&&S.lbCache.w);var r=res&&res.rows&&res.rows[0];
+  if(r){b.innerHTML='👑 '+flag(r.cc)+' <bdi>'+esc(nameText(r.n))+'</bdi> <small>'+fmt(r.total)+'</small>';b.hidden=false;}else b.hidden=true;
+  if(!cache.w||Date.now()-cache.w.t>120000)fetchBoard('').then(function(){if(!document.getElementById('worldScr').hidden)window.lbRenderTop();}).catch(function(){});};
 window.lbRenderMini=function(){try{st();if(lbAvail()&&st().on===undefined&&!window.__ckAsk)setTimeout(askJoin,1200);renderMini();if(st().on===true)lbSync();}catch(e){}};
 function renderFull(){var o=document.getElementById('lbFull');var cc=tab==='c'?st().cc:'';var res=cache[cc||'w']||null;var L=st();
   o.innerHTML='<div class="lbpan">'+head(true)+'<div class="lbrows big">'+boardHTML(res,10)+'</div><div class="lbbot"><button data-lb="name">🎲 '+t('lbName')+'</button><button data-lb="eye">👁 '+t(L.on===true?'lbShown':'lbHiddenBtn')+'</button><button data-lb="del">🗑 '+t('lbDel')+'</button><span>'+t('lbRules')+'</span></div></div>';
@@ -153,7 +157,7 @@ function changeName(){var L=st();var lang=CC_LANG[L.cc]||'en';var opts=[newName(
 function del(){dlg('<h3>🗑 '+t('lbDel')+'</h3><p>'+t('lbDelQ')+'</p>',[t('lbDel'),t('cancel')],function(i){if(i===0)setOn(false);});}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-lb]');if(!b)return;e.stopPropagation();sfx('ui');var a=b.dataset.lb;
   if(a==='w'||a==='c'){tab=a;renderMini();if(!document.getElementById('lbFull').hidden)renderFull();}
-  else if(a==='info')info();else if(a==='eye')eye();else if(a==='all')openFull();else if(a==='close')document.getElementById('lbFull').hidden=true;
+  else if(a==='info')info();else if(a==='eye')eye();else if(a==='all')openFull();else if(a==='top'){tab='w';openFull();}else if(a==='close')document.getElementById('lbFull').hidden=true;
   else if(a==='name')changeName();else if(a==='del')del();});
 
 /* ---------- store review prompt: after level 3 with 3 stars, then level 10, then level 60 ---------- */

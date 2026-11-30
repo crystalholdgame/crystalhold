@@ -87,6 +87,9 @@
 .lbdb{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
 .lbdb button{font:800 14px inherit;font-family:inherit;border:0;border-radius:10px;padding:8px 16px;background:#3a2612;color:#ffe3a0;cursor:pointer}.lbdb button.pri{background:#e9b44c;color:#2a1606}
 .lbnames{display:flex;flex-direction:column;gap:6px;margin:6px 0}.lbnames button{font:800 15px inherit;font-family:inherit;text-align:start;border:1.5px solid #6a4a1a;border-radius:10px;padding:8px 12px;background:#2a1a0c;color:#fff;cursor:pointer}
+.lbtop{max-width:34%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;gap:5px;border-color:#e9b44c!important}
+.lbtop small{color:#ffd77a;font-weight:800}
+.lbover{z-index:60}
 .lbchip i{display:block;font-style:normal;font-size:10px;color:#ffd84a}
 </style>
 <title>حراس الكريستال</title>
@@ -532,12 +535,12 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
     <div class="row"><button class="btn ghost" id="removeAdsBtn" hidden></button><button class="btn ghost" id="privacyBtn" data-t="privacy" hidden></button><button class="btn ghost" id="resetBtn" data-t="resetProg"></button></div>
     <div class="row lang-row" id="langRow"></div>
    </div>
-   <div id="lbFull" class="lbover" hidden></div><div id="lbDlg" class="lbover" hidden></div>
   </section>
+  <div id="lbFull" class="lbover" hidden></div><div id="lbDlg" class="lbover" hidden></div>
   <div id="boot"><div class="crest" aria-hidden="true"><i></i></div><h1 class="title">Crystalhold</h1><div class="bbar"><i></i></div></div>
   <section class="screen mapscr" id="worldScr" hidden>
     <div class="mapbox" id="wBox"><img alt="" id="wImg" src="ui/world.webp"><div id="wPins"></div></div>
-    <div class="mtop"><button class="icon-btn wood back" id="worldBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><h2 data-t="worldT"></h2><span class="modeBadge"></span><span class="mchip"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg><b class="starTot">0</b></span><button class="mchip mbtn shopGo"><span data-t="shop"></span> 💎 <b class="gemCount">0</b></button><button class="mchip mbtn gfxGo" id="gfxW"></button></div>
+    <div class="mtop"><button class="icon-btn wood back" id="worldBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><h2 data-t="worldT"></h2><button class="mchip mbtn lbtop" id="wTop" data-lb="top" hidden></button><span class="modeBadge"></span><span class="mchip"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg><b class="starTot">0</b></span><button class="mchip mbtn shopGo"><span data-t="shop"></span> 💎 <b class="gemCount">0</b></button><button class="mchip mbtn gfxGo" id="gfxW"></button></div>
     <div class="mhint" data-t="worldHint"></div>
     <div class="diffask" id="diffAsk" hidden><div class="dbox"><h3 data-t="diffQ"></h3><button class="dopt easy" data-q="easy"><b data-t="diffEasy"></b><span data-t="diffEasyD"></span></button><button class="dopt hard" data-q="hard"><b data-t="diffHard"></b><span data-t="diffHardD"></span></button><small data-t="diffNote"></small></div></div>
   </section>
@@ -2730,7 +2733,7 @@ const WORLDPINS=[[.218,.726],[.15,.481],[.203,.247],[.428,.507],[.459,.141],[.63
 function layoutMap(box,mode){const scr=box.parentElement,W=scr.clientWidth||innerWidth,H=scr.clientHeight||innerHeight,top=mode==='world'?44:0,sc=Math.max(W/1536,(H-top)/864),h=864*sc;
   const y=mode==='world'?top:Math.min(0,(H-h)/2);box.style.transform=`translate(${(W-1536*sc)/2}px,${y}px) scale(${sc})`;box.style.setProperty('--ks',(1/sc*Math.min(1.15,Math.max(.8,H/412))).toFixed(3));}
 function regionStars(r){let n=0;for(let i=r*10;i<r*10+10;i++)n+=S.stars[i]||0;return n;}
-function renderWorld(){applyModeUI();const box=$('#wPins');box.innerHTML='';document.querySelectorAll('.starTot').forEach(e=>e.textContent=modeStars());gfxLabel();
+function renderWorld(){applyModeUI();try{window.lbRenderTop&&lbRenderTop();}catch(e){}const box=$('#wPins');box.innerHTML='';document.querySelectorAll('.starTot').forEach(e=>e.textContent=modeStars());gfxLabel();
   const cur=Math.floor(Math.min(S.unlocked-1,NLEV-1)/10);
   for(let r=0;r<10;r++){const lock=r*10>=S.unlocked,[x,y]=WORLDPINS[r],b=document.createElement('button');b.className='wpin'+(lock?' lock':'')+(r===cur?' cur':'')+(y<.2?' up':'');b.style.left=x*1536+'px';b.style.top=y*864+'px';
     b.innerHTML=`<span class="fl">${lock?'🔒 ':''}${tx(REGIONS[r].name)}<small>${lock?t('landLock',r*10):'★ '+regionStars(r)+'/30'}</small></span><span class="nb">${r+1}</span>`;

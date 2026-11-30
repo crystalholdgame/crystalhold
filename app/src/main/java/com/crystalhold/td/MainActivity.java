@@ -103,7 +103,9 @@ public class MainActivity extends ComponentActivity {
         billing = new BillingManager(this, this::js);
         ads = new AdsManager(this, this::js, () -> billing.isAdFree());
         leaderboard = new Leaderboard(this, this::js);
-        ads.start();
+        /* start the ads (consent check + SDK) a little after the game page has begun loading, so the first
+           seconds - when the phone is busiest - are not shared with the ads SDK */
+        web.postDelayed(() -> { if (ads != null && !isFinishing()) ads.start(); }, 2500);
     }
 
     /** Runs JavaScript in the game page on the UI thread. */
@@ -127,13 +129,17 @@ public class MainActivity extends ComponentActivity {
 
     @Override
     protected void onPause() {
-        if (web != null) web.evaluateJavascript("window.__appPause&&window.__appPause()", null);
+        if (web != null) {
+            web.evaluateJavascript("window.__appPause&&window.__appPause()", null);
+            web.onPause(); // stop drawing while the game is not on screen
+        }
         super.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (web != null) web.onResume();
         hideSystemBars();
         if (billing != null) billing.refresh();
     }

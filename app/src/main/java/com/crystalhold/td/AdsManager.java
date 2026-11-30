@@ -91,7 +91,7 @@ class AdsManager {
         if (started.getAndSet(true)) return;
         new Thread(() -> MobileAds.initialize(activity, status -> handler.post(() -> {
             loadRewarded();
-            loadInterstitial();
+            handler.postDelayed(this::loadInterstitial, 4000); // one ad at a time, not both at once
         }))).start();
     }
 

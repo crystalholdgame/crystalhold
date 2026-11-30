@@ -3118,12 +3118,17 @@ let last=performance.now();
 /* automatic quality: if the phone cannot keep ~30 fps during play, step down quietly (saved for next launch) */
 const PW={t0:0,n:0,slow:0};
 function perfWatch(now){if(!G||G.demo||G.paused||document.hidden){PW.t0=0;return;}if(!PW.t0){PW.t0=now;PW.n=0;return;}PW.n++;const el=now-PW.t0;if(el<6000)return;const fps=PW.n*1000/el;PW.t0=0;
-  /* quality never drops by itself: the player chooses it in the graphics setting */}
+  /* quality never drops by itself: the player chooses it in the graphics setting.
+     Only if the phone is really struggling (under 20 fps) the drawing resolution is lowered a little for this
+     session, so a weak graphics chip is not overloaded until Android reports "app not responding". */
+  if(fps<20&&V.ready){const pr=V.r.getPixelRatio();if(pr>1.01){V.r.setPixelRatio(Math.max(1,pr-.25));V.r.setSize(W,H,false);}}}
 const FPS={on:false,n:0,t0:0,v:0,min:99,taps:[]};
 function fpsTick(now){if(!FPS.on)return;FPS.n++;if(!FPS.t0)FPS.t0=now;if(now-FPS.t0>=1000){FPS.v=Math.round(FPS.n*1000/(now-FPS.t0));if(G&&!G.demo&&!G.paused)FPS.min=Math.min(FPS.min,FPS.v);FPS.n=0;FPS.t0=now;const el=$('#fpsBox');if(el)el.textContent=`${FPS.v} fps · min ${FPS.min} · ${V.q} · fx ${G?G.parts.length:0}`;}}
 let LOWSKIP=0;
 function frame(now){
   if(V.q==='low'&&G&&!G.demo&&now-last<30){requestAnimationFrame(frame);return;}
+  /* paused game: nothing moves, so draw at ~20 fps instead of full speed (less work for the graphics chip) */
+  if(G&&!G.demo&&G.paused&&now-last<48){requestAnimationFrame(frame);return;}
   const dt=Math.min(.05,(now-last)/1000);last=now;if(G)G.flashN=0;fpsTick(now);
   if(G&&!G.paused){const sdt=G.slowT>0?dt*.35:dt;if(G.slowT>0)G.slowT-=dt;for(let i=0;i<(G.demo?1:G.speed);i++)update(sdt);}
   perfWatch(now);

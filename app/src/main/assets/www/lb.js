@@ -164,4 +164,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-lb]'
 window.lbReview=function(L,stars,win){try{if(!win||!window.AndroidApp||!AndroidApp.requestReview)return;S.rv=S.rv||{};
   var key=(L===2&&stars>=3)?'a':L===9?'b':L===59?'c':null;if(!key||S.rv[key])return;S.rv[key]=1;save();setTimeout(function(){try{AndroidApp.requestReview();}catch(e){}},1400);}catch(e){}};
 window.addEventListener('online',function(){try{lbSync();}catch(e){}});
+/* lb.js loads after the menu is first shown: draw the leaderboard now (and again shortly, once the app bridge is ready). */
+function firstShow(){try{var m=document.getElementById('menu');if(m&&!m.hidden)window.lbRenderMini();}catch(e){}}
+firstShow();setTimeout(firstShow,800);setTimeout(firstShow,2500);
 })();

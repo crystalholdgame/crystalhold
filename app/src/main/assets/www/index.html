@@ -44,6 +44,50 @@
 @media (max-width:760px){.ut{width:42px;height:42px}.ucol .uh{width:36px}.ucard{flex-basis:160px}}
 .tchips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}.tchips span{font-weight:900;font-size:13px;padding:3px 9px;border-radius:10px;background:var(--c);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 @media (orientation:landscape) and (max-height:520px){#endScr{gap:6px}#endScr .end-hint{font-size:12.5px;line-height:1.4;padding:8px 12px;max-height:36vh;overflow:auto}#endScr .scr-title{font-size:30px}#endScr #endSub{font-size:13px;margin:0}}
+
+/* leaderboard */
+#menu.lbmode .mleft{max-width:480px;align-items:stretch;gap:5px;text-align:start}
+#menu.lbmode .mleft>.crest{display:none}
+#menu.lbmode .title{font-size:clamp(22px,3.4vw,34px);line-height:1.05;text-align:start;white-space:nowrap}
+#menu.lbmode .title br{display:none}
+#menu.lbmode .title span:first-child::after{content:' '}
+#menu.lbmode .tagline{font-size:11px;line-height:1.3;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+#menu.lbmode .star-total{font-size:12.5px;margin:0}
+#menu.lbmode .foot{display:none}
+#menu.lbmode #chestRow{transform:scale(.88);transform-origin:left center}
+[dir=rtl] #menu.lbmode #chestRow{transform-origin:right center}
+#lbMini{border:1.5px solid #e9b44c;border-radius:12px;background:rgba(22,13,5,.88);box-shadow:0 4px 14px rgba(0,0,0,.5);padding:4px 8px 5px;text-align:start}
+.lbh{display:flex;align-items:center;gap:5px;margin-bottom:2px}
+.lbh b{font-family:var(--f-display);font-weight:400;font-size:16px;color:#ffd77a;text-shadow:0 2px 0 #5a2e05;white-space:nowrap}
+.lbh button{font:800 11px/1 inherit;font-family:inherit;border:0;border-radius:8px;padding:4px 7px;background:#3a2612;color:#e8cf9a;cursor:pointer}
+.lbh .lbtabs{display:flex;gap:4px}.lbh .lbtabs button.on{background:#6a4a1a;color:#ffe3a0}
+.lbh .lbib{padding:3px 7px;font-size:12px}.lbh .lbib:first-of-type{margin-inline-start:auto}
+.lbh .lbmore{background:#e9b44c;color:#2a1606}
+.lbh .lbx{font-size:16px;padding:4px 10px}
+.lbr{display:grid;grid-template-columns:38px minmax(0,1fr) 44px 58px;align-items:center;height:17px;font-size:11.5px;font-weight:700;padding:0 5px;border-radius:5px;color:#fff}
+.lbr:nth-child(even){background:rgba(255,255,255,.045)}
+.lbr .rk{color:#e8cf9a;white-space:nowrap}.lbr.m0 .rk{color:#ffd700}.lbr.m1 .rk{color:#d8d8e0}.lbr.m2 .rk{color:#e09a5a}
+.lbr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lbr .nm small{font-size:.8em;opacity:.8}
+.lbr .stt{color:#ffd77a;font-size:.92em}.lbr .pt{text-align:end}
+.lbr.me{background:rgba(255,215,90,.15)!important;box-shadow:inset 0 0 0 1.5px #ffd45a;color:#ffd84a}.lbr.me .pt,.lbr.me .rk{color:#ffd84a}
+.lbr.mine{margin-top:3px}
+.lbmsg{font-size:12px;color:#d8c090;padding:10px 4px;text-align:center}
+.lbover{position:absolute;inset:0;z-index:40;background:rgba(10,7,4,.78);display:grid;place-items:center;padding:12px}
+.lbpan{width:min(780px,96%);max-height:96%;overflow:auto;border:2.5px solid #e9b44c;border-radius:18px;background:linear-gradient(#26170a,#160c05);padding:8px 14px;text-align:start;box-shadow:0 10px 40px #000}
+.lbpan .lbh b{font-size:20px}
+.lbrows.big .lbr{height:23px;font-size:14px;grid-template-columns:62px minmax(0,1fr) 70px 96px;padding:0 10px}
+.lbbot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.lbbot button{font:800 12px inherit;font-family:inherit;border:0;border-radius:10px;padding:6px 10px;background:#3a2612;color:#ffe3a0;cursor:pointer}
+.lbbot span{margin-inline-start:auto;font-size:11px;color:#9a7d50;max-width:260px}
+.lbdbox{width:min(600px,94%);max-height:94%;overflow:auto;border:2.5px solid #e9b44c;border-radius:18px;background:linear-gradient(#26170a,#160c05);padding:12px 20px;color:#f2e6cc;text-align:start}
+.lbdbox h3{margin:0 0 6px;font-family:var(--f-display);font-weight:400;font-size:22px;color:#ffd77a}
+.lbdbox p{margin:6px 0;font-size:14px;line-height:1.45}.lbdbox .lbsmall{font-size:11.5px;color:#a88c5c}
+.lbinfo{margin:4px 0;padding:0;list-style:none;font-size:13.5px;line-height:1.4}.lbinfo li{margin:5px 0}
+.lbex{background:rgba(255,215,90,.08);border-radius:10px;padding:6px 10px;font-size:12.5px!important}
+.lbdb{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
+.lbdb button{font:800 14px inherit;font-family:inherit;border:0;border-radius:10px;padding:8px 16px;background:#3a2612;color:#ffe3a0;cursor:pointer}.lbdb button.pri{background:#e9b44c;color:#2a1606}
+.lbnames{display:flex;flex-direction:column;gap:6px;margin:6px 0}.lbnames button{font:800 15px inherit;font-family:inherit;text-align:start;border:1.5px solid #6a4a1a;border-radius:10px;padding:8px 12px;background:#2a1a0c;color:#fff;cursor:pointer}
+.lbchip i{display:block;font-style:normal;font-size:10px;color:#ffd84a}
 </style>
 <title>حراس الكريستال</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -475,6 +519,7 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
     <h1 class="title"><span data-t="title1"></span><br><span data-t="title2"></span></h1>
     <p class="tagline" data-t="tagline"></p>
     <span class="star-total"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg><span id="menuStars">0/300</span></span>
+    <div id="lbMini" hidden></div>
     <div id="chestRow"></div>
     <p class="foot" data-t="foot"></p>
    </div>
@@ -487,6 +532,7 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
     <div class="row"><button class="btn ghost" id="removeAdsBtn" hidden></button><button class="btn ghost" id="privacyBtn" data-t="privacy" hidden></button><button class="btn ghost" id="resetBtn" data-t="resetProg"></button></div>
     <div class="row lang-row" id="langRow"></div>
    </div>
+   <div id="lbFull" class="lbover" hidden></div><div id="lbDlg" class="lbover" hidden></div>
   </section>
   <div id="boot"><div class="crest" aria-hidden="true"><i></i></div><h1 class="title">Crystalhold</h1><div class="bbar"><i></i></div></div>
   <section class="screen mapscr" id="worldScr" hidden>
@@ -584,6 +630,37 @@ const STR={
   it_squad:['كتيبة النخبة','Elite Squad','Elitetropp'],it_squadD:['فارسان ورامِيا نشاب يحرسون الطريق حتى يسقطوا','2 knights + 2 crossbowmen guard the road until they fall','2 riddere + 2 armbrøstskyttere vokter veien til de faller'],
   tapSquad:['اضغط على الطريق لوضع الكتيبة','Tap the road to place the squad','Trykk på veien for å plassere troppen'],squadRoad:['ضع الكتيبة على الطريق','Place the squad on the road','Plasser troppen på veien'],squadMax:['لديك 8 جنود في الميدان — انتظر حتى يسقط بعضهم','8 soldiers are already fighting — wait until some fall','8 soldater kjemper allerede – vent til noen faller'],
   restoreBuys:['استعادة المشتريات','Restore purchases','Gjenopprett kjøp'],
+  lbTitle:["الترتيب","Leaderboard","Rangering"],
+  lbWorld:["العالم","World","Verden"],
+  lbAll:["عرض الكل","See all","Se alle"],
+  lbYou:["(أنت)","(you)","(deg)"],
+  lbHidden:["(مخفي)","(hidden)","(skjult)"],
+  lbHiddenBtn:["اسمي مخفي","My name is hidden","Navnet mitt er skjult"],
+  lbShown:["اسمي ظاهر","My name is shown","Navnet mitt vises"],
+  lbLoading:["جارٍ التحميل…","Loading…","Laster…"],
+  lbOffline:["بدون اتصال – تظهر القائمة عند الاتصال بالإنترنت","Offline – the list appears when you are online","Frakoblet – listen vises når du er på nett"],
+  lbEmpty:["لا يوجد لاعبون بعد – كن الأول!","No players yet – be the first!","Ingen spillere ennå – bli den første!"],
+  lbName:["تغيير الاسم","Change name","Bytt navn"],
+  lbMore:["أسماء أخرى","Other names","Andre navn"],
+  lbDel:["حذف بياناتي","Delete my data","Slett dataene mine"],
+  lbDelQ:["سيُحذف اسمك ونقاطك من الترتيب نهائياً. تقدّمك في اللعبة يبقى كما هو.","Your name and points will be removed from the leaderboard for good. Your game progress stays.","Navnet og poengene dine fjernes fra rangeringen for godt. Fremgangen i spillet beholdes."],
+  lbRules:["للمتعة فقط – بدون جوائز مالية. النتائج المخالفة للقواعد تُحذف.","For fun only – no money prizes. Results that break the rules are removed.","Bare for moro – ingen pengepremier. Resultater som bryter reglene fjernes."],
+  lbInfoT:["كيف تُحسب النقاط؟","How are points counted?","Hvordan regnes poengene?"],
+  lbI1:["الفوز بالمرحلة يعطي نقاطها. المراحل الأبعد تعطي أكثر، والوضع الصعب ×2.","Win a level to get its points. Later levels give more, and Hard mode gives ×2.","Vinn et brett for å få poengene. Senere brett gir mer, og Vanskelig gir ×2."],
+  lbI2:["الأرواح: أنهِ بكل أرواحك لتأخذ النقاط كاملة. القلوب الإضافية من المتجر لا تزيد النقاط.","Lives: finish with all your lives for full points. Extra lives from the shop don't add points.","Liv: fullfør med alle livene for fulle poeng. Ekstra liv fra butikken gir ikke flere poeng."],
+  lbI3:["مكافأة السرعة حتى ‎+30%: استدعِ الموجة التالية مبكراً لتنهي أسرع.","Speed bonus up to +30%: call the next wave early to finish faster.","Fartsbonus opptil +30 %: kall neste bølge tidlig for å bli ferdig raskere."],
+  lbI4:["كل أداة من المتجر ‎−10%: النيزك والتجميد والقلوب والدرع والكتيبة تخفض نقاط تلك المرحلة.","Shop items −10% each: meteor, freeze, lives, shield and the Elite Squad lower that level's points.","Butikkverktøy −10 % hver: meteor, frys, liv, skjold og elitetroppen senker poengene for brettet."],
+  lbI5:["تُحسب أفضل نتيجة لكل مرحلة. أعد المرحلة متى شئت لترفع نتيجتك.","Your best result per level counts. Replay a level any time to raise your score.","Det beste resultatet per brett teller. Spill et brett på nytt når som helst for å øke poengene."],
+  lbIEx:["مثال: المرحلة 40 في الوضع الصعب، بكل الأرواح، وكل الموجات مبكراً، وبدون أدوات ← {0} نقطة.","Example: level 40 on Hard, all lives kept, every wave called early, no items → {0} points.","Eksempel: brett 40 på Vanskelig, alle liv igjen, alle bølger kalt tidlig, ingen verktøy → {0} poeng."],
+  lbJoinT:["الظهور في الترتيب العالمي؟","Join the world leaderboard?","Bli med på verdensrangeringen?"],
+  lbJoinD:["سيكون اسمك {0}. يظهر فقط هذا الاسم وعلم بلدك ونجومك ونقاطك – لا شيء غير ذلك.","Your name will be {0}. Only this name, your country flag, stars and points are shown – nothing else.","Navnet ditt blir {0}. Bare dette navnet, flagget, stjernene og poengene vises – ikke noe annet."],
+  lbYes:["نعم","Yes","Ja"],
+  lbNo:["لا، شكراً","No thanks","Nei takk"],
+  lbOk:["حسناً","OK","OK"],
+  lbEyeOn:["اسمك ظاهر في الترتيب. هل تريد أن تبقى ظاهراً؟ إذا اخترت لا يُحذف اسمك ونقاطك من القائمة.","You are shown in the leaderboard. Stay in it? If you choose No, your name and points are removed from the list.","Du vises på rangeringen. Vil du fortsatt være med? Velger du Nei, fjernes navnet og poengene fra listen."],
+  lbEyeOff:["اسمك مخفي ولا تُرسل نتائجك. هل تريد الظهور في الترتيب؟","Your name is hidden and your results are not sent. Do you want to join the leaderboard?","Navnet ditt er skjult og resultatene sendes ikke. Vil du bli med på rangeringen?"],
+  lbPts:["نقاط","points","poeng"],
+  lbBest:["رقم قياسي جديد!","New best!","Ny rekord!"],
   it_shield:['درع الكريستال','Crystal shield','Krystallskjold'],it_shieldD:['لا تخسر أرواحًا لمدة 15 ثانية','No lives lost for 15 seconds','Ingen liv tapes i 15 sekunder'],
   adGems:['شاهد إعلانًا: +{0} 💎','Watch an ad: +{0} 💎','Se en reklame: +{0} 💎'],adGemsLeft:['{0} متبقية اليوم','{0} left today','{0} igjen i dag'],adGemsNone:['عُد غدًا لمزيد من الجواهر','Come back tomorrow for more gems','Kom tilbake i morgen for flere edelsteiner'],
   gemPack:['{0} جوهرة','{0} gems','{0} edelsteiner'],gemsGot:['+{0} 💎','+{0} 💎','+{0} 💎'],notEnoughGems:['جواهر غير كافية','Not enough gems','Ikke nok edelsteiner'],
@@ -1293,7 +1370,7 @@ function ckSave(){if(!G||G.demo||G.over)return;try{localStorage.setItem(CK,JSON.
 function startWave(){
   if(G.wave>=G.waves)return;
   ckSave();
-  if(G.enemies.length>0||G.queue.length>0)G.gold+=earlyBonus();
+  if(G.enemies.length>0||G.queue.length>0){G.gold+=earlyBonus();G.earlyN=(G.earlyN||0)+1;}
   G.autoT=null;G.wave++;
   const list=(G.nextW===G.wave&&G.nextList)?G.nextList:makeWave(G.lv,G.wave,G.waves);G.nextList=null;
   for(const s of list)G.queue.push({t:G.time+s.t+.3,type:s.type,pi:s.pi||0});
@@ -2627,7 +2704,7 @@ function onTap(ev){
 function banner(main,sub){const b=$('#banner');b.innerHTML=`<b>${main}</b>${sub?`<span>${sub}</span>`:''}`;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');}
 function showHint(s){const h=$('#hint');if(!s){h.hidden=true;return;}const inMenu=$('#app').classList.contains('in-menu');if(inMenu&&h.parentNode!==document.body)document.body.appendChild(h);else if(!inMenu&&h.parentNode===document.body)$('#stage').insertBefore(h,$('#ring'));h.textContent=s;h.hidden=false;}
 const SCREENS=['menu','worldScr','levels','heroScr','upgScr','shopScr','pauseScr','endScr','reviveScr'];
-function showScreen(id){SCREENS.forEach(s=>$('#'+s).hidden=s!==id);$('#app').classList.toggle('in-menu',['menu','worldScr','levels','heroScr','upgScr','shopScr'].includes(id));updGems();if(id==='menu'){$('#menuStars').textContent=`${totalStars()}/${NLEV*6}`;renderChest();}}
+function showScreen(id){SCREENS.forEach(s=>$('#'+s).hidden=s!==id);$('#app').classList.toggle('in-menu',['menu','worldScr','levels','heroScr','upgScr','shopScr'].includes(id));updGems();if(id==='menu'){$('#menuStars').textContent=`${totalStars()}/${NLEV*6}`;renderChest();try{window.lbRenderMini&&lbRenderMini();}catch(e){}}}
 function demoLevel(){return Math.min(S.unlocked-1,NLEV-1);}
 function toMenu(screen){closeSheets();showHint(null);newGame(demoLevel(),true);if(screen==='levels')renderLevels();showScreen(screen);}
 /* language */
@@ -2637,7 +2714,7 @@ function applyLang(){
   document.querySelectorAll('[data-ta]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.ta)));
   $('#langRow').innerHTML=Object.keys(LANGS).map(k=>`<button data-l="${k}" class="${k===LANG?'on':''}">${LANGS[k].label}</button>`).join('');
   $('#langRow').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{LANG=S.lang=b.dataset.l;save();sfx('ui');applyLang();}));
-  soundLabel();renderStoreBtns();$('#menuStars').textContent=`${totalStars()}/${NLEV*6}`;try{renderChest();}catch(e){}
+  soundLabel();renderStoreBtns();$('#menuStars').textContent=`${totalStars()}/${NLEV*6}`;try{renderChest();}catch(e){}try{window.lbRenderMini&&lbRenderMini();}catch(e){}
   for(const k in LVCACHE)LVCACHE[k].name=lvName(+k);
   if(G&&!G.demo){buildSkills();buildTowerList();waveKey='';lastHeroKey='';}
   if(!$('#levels').hidden)renderLevels();if(!$('#heroScr').hidden)renderHeroes();if(!$('#worldScr').hidden)renderWorld();if(!$('#upgScr').hidden)renderUpg();
@@ -2866,6 +2943,8 @@ function endLevel(win){try{if(G&&!G.demo){const tw={};for(const t of G.towers)tw
   $('#endStats').innerHTML=`<div class="chip"><span>${t('kills')}</span><b>${G.kills}</b></div><div class="chip"><span>${t('livesL')}</span><b>${G.lives}/${G.maxLives}</b></div><div class="chip"><span>${tx(HEROES[G.hero.type].name)}</span><b>${t('heroLv',G.hero.lvl)}</b></div>`;
   let gemGain=0;if(win&&!G.easy){S.hard=S.hard||{};const firstHard=!S.hard[G.L];S.hard[G.L]=1;save();}if(win){gemGain=(newStars+(G.lv.boss&&prevStars===0?5:0))*(G.easy?1:2);if(gemGain){gemInit();S.gems+=gemGain;S.lgem=S.lgem||{};S.lgem[G.L]=(S.lgem[G.L]||0)+gemGain;save();}}
   if(win)$('#endStats').innerHTML=`<div class="chip rew"><span>★</span><b>+${newStars}</b></div><div class="chip rew"><span>💎</span><b>+${gemGain}</b></div>`+$('#endStats').innerHTML;
+  if(win&&window.lbOnWin){const lr=lbOnWin();if(lr)$('#endStats').innerHTML+=`<div class="chip rew lbchip"><span>🏆</span><b>${lr.pts.toLocaleString()} ${t('lbPts')}</b>${lr.best?`<i>${t('lbBest')}</i>`:''}</div>`;}
+  try{window.lbReview&&lbReview(G.L,stars,win);}catch(e){}
   $('#nextBtn').hidden=!win;$('#endLevelsBtn').hidden=win;
   const xb=$('#xpAdBtn'),xg=Math.round(G.xpEarned||0);xb.hidden=!(APP&&win&&xg>0);xb.disabled=false;
   if(!xb.hidden){xb.innerHTML=t('xpBtn',xg)+adBadge();xb.onclick=()=>{xb.disabled=true;watchAd('xp',ok=>{if(ok){S.xp[G.hero.type]=(S.xp[G.hero.type]||0)+xg;save();xb.textContent=t('xpDone');sfx('level');}else xb.disabled=false;});};}
@@ -3080,5 +3159,6 @@ window.__booted=true;setTimeout(function(){try{ckAsk();}catch(e){}},900);setTime
 </script>
 
 <script src="heroes2.js"></script>
+<script src="lb.js"></script>
 </body>
 </html>

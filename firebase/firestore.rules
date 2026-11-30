@@ -1,0 +1,63 @@
+rules_version = '2';
+// Crystalhold leaderboard. Every score is checked here; the app can only add a better result for one level
+// at a time, and the player total must grow by exactly that difference.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function maxPts(L, h) { return (50 + 10 * L) * (h ? 2 : 1) * 1.3; }
+    function validName(n) {
+      return n is list && n.size() == 4
+        && n[0] is int && n[0] >= 0 && n[0] < 64
+        && n[1] is int && n[1] >= 0 && n[1] < 64
+        && n[2] is int && n[2] >= 1 && n[2] <= 99
+        && n[3] is string && n[3].size() <= 3;
+    }
+
+    match /players/{uid} {
+      function lvPath(k) { return /databases/$(database)/documents/players/$(uid)/lv/$(k); }
+      function validPlayer(d) {
+        return d.keys().hasOnly(['n', 'cc', 'total', 'stars', 'lk', 'upd'])
+          && validName(d.n)
+          && d.cc is string && d.cc.size() <= 2
+          && d.total is int && d.total > 0 && d.total <= 250000
+          && d.stars is int && d.stars >= 0 && d.stars <= 600
+          && d.lk is string && d.lk.matches('^[eh][0-9]{1,2}$')
+          && d.upd == request.time;
+      }
+
+      allow read: if signedIn();
+      allow delete: if signedIn() && request.auth.uid == uid;
+
+      allow create: if signedIn() && request.auth.uid == uid
+        && validPlayer(request.resource.data)
+        && !exists(lvPath(request.resource.data.lk))
+        && request.resource.data.total == getAfter(lvPath(request.resource.data.lk)).data.s;
+
+      allow update: if signedIn() && request.auth.uid == uid && (
+        // only the name changes
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n']) && validName(request.resource.data.n))
+        ||
+        // a new best score for one level, written in the same batch as the level
+        (validPlayer(request.resource.data)
+          && request.time > resource.data.upd + duration.value(1, 's')
+          && request.resource.data.total == resource.data.total
+               - (exists(lvPath(request.resource.data.lk)) ? get(lvPath(request.resource.data.lk)).data.s : 0)
+               + getAfter(lvPath(request.resource.data.lk)).data.s)
+      );
+
+      match /lv/{k} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['L', 'h', 's'])
+          && request.resource.data.L is int && request.resource.data.L >= 0 && request.resource.data.L <= 99
+          && request.resource.data.h is bool
+          && k == (request.resource.data.h ? 'h' : 'e') + string(request.resource.data.L)
+          && request.resource.data.s is int && request.resource.data.s > 0
+          && request.resource.data.s <= maxPts(request.resource.data.L, request.resource.data.h)
+          && (resource == null || request.resource.data.s > resource.data.s)
+          && existsAfter(/databases/$(database)/documents/players/$(uid))
+          && getAfter(/databases/$(database)/documents/players/$(uid)).data.lk == k;
+      }
+    }
+  }
+}

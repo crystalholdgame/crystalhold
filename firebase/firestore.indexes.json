@@ -1,0 +1,11 @@
+{
+  "indexes": [
+    { "collectionGroup": "players", "queryScope": "COLLECTION",
+      "fields": [ { "fieldPath": "total", "order": "DESCENDING" }, { "fieldPath": "upd", "order": "ASCENDING" } ] },
+    { "collectionGroup": "players", "queryScope": "COLLECTION",
+      "fields": [ { "fieldPath": "cc", "order": "ASCENDING" }, { "fieldPath": "total", "order": "DESCENDING" }, { "fieldPath": "upd", "order": "ASCENDING" } ] },
+    { "collectionGroup": "players", "queryScope": "COLLECTION",
+      "fields": [ { "fieldPath": "cc", "order": "ASCENDING" }, { "fieldPath": "total", "order": "ASCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}

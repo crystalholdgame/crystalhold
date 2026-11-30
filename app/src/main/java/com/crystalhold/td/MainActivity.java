@@ -38,6 +38,7 @@ public class MainActivity extends ComponentActivity {
     private AdsManager ads;
     private BillingManager billing;
     private FirebaseAnalytics analytics;
+    private Leaderboard leaderboard;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -101,6 +102,7 @@ public class MainActivity extends ComponentActivity {
 
         billing = new BillingManager(this, this::js);
         ads = new AdsManager(this, this::js, () -> billing.isAdFree());
+        leaderboard = new Leaderboard(this, this::js);
         ads.start();
     }
 
@@ -220,6 +222,17 @@ public class MainActivity extends ComponentActivity {
                 }
                 analytics.logEvent(name, b);
             } catch (Exception ignored) { }
+        }
+
+        /** Tokens for the leaderboard; the answer comes back as window.__lbTok(id, uid, idToken, appCheckToken). */
+        @JavascriptInterface
+        public void lbTokens(String cbId) {
+            if (leaderboard != null) leaderboard.tokens(cbId);
+        }
+
+        @JavascriptInterface
+        public void requestReview() {
+            runOnUiThread(() -> { if (leaderboard != null) leaderboard.askReview(); });
         }
 
         @JavascriptInterface

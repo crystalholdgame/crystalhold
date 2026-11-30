@@ -1,6 +1,7 @@
 import UIKit
 import WebKit
 import UniformTypeIdentifiers
+import StoreKit
 
 /// Hosts the game (the same www folder as the Android app) in a full-screen WKWebView.
 /// Files are served from the app bundle through a custom URL scheme so that localStorage,
@@ -119,6 +120,8 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
         case "restore": store.restore()
         case "tookGems": store.tookGems((a as? NSNumber)?.intValue ?? 0)
         case "privacyOptions": ads.showPrivacyOptions()
+        case "review":
+            if let scene = view.window?.windowScene { SKStoreReviewController.requestReview(in: scene) }
         case "haptic":
             let ms = (a as? NSNumber)?.intValue ?? 40
             let g = UIImpactFeedbackGenerator(style: ms >= 80 ? .heavy : .medium)
@@ -149,7 +152,8 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
         privacyRequired:function(){return !!S.privacy;},
         privacyOptions:function(){post('privacyOptions');},
         logEvent:function(n,j){},
-        restore:function(){post('restore');}
+        restore:function(){post('restore');},
+        requestReview:function(){post('review');}
       };
       try{Object.defineProperty(navigator,'vibrate',{value:function(ms){post('haptic',(ms|0)||40);return true;},configurable:true});}catch(e){}
       var st=document.createElement('style');st.textContent='*{-webkit-touch-callout:none;-webkit-user-select:none;}';

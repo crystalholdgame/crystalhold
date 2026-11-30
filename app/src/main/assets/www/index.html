@@ -660,6 +660,7 @@ const STR={
   lbYes:["نعم","Yes","Ja"],
   lbNo:["لا، شكراً","No thanks","Nei takk"],
   lbOk:["حسناً","OK","OK"],
+  lbNewT:['أنت الآن في الترتيب العالمي!','You are on the world leaderboard!','Du er nå på verdensrangeringen!'],lbNewD:['اسمك {0}. يظهر فقط هذا الاسم وعلم بلدك ونجومك ونقاطك – لا شيء غير ذلك. اضغط 👁 لإخفاء اسمك في أي وقت.','Your name is {0}. Only this name, your country flag, stars and points are shown – nothing else. Tap 👁 to hide your name at any time.','Navnet ditt er {0}. Bare dette navnet, flagget, stjernene og poengene vises – ikke noe annet. Trykk 👁 for å skjule navnet når som helst.'],lbHideMe:['أخفِ اسمي','Hide my name','Skjul navnet mitt'],
   lbEyeOn:["اسمك ظاهر في الترتيب. هل تريد أن تبقى ظاهراً؟ إذا اخترت لا يُحذف اسمك ونقاطك من القائمة.","You are shown in the leaderboard. Stay in it? If you choose No, your name and points are removed from the list.","Du vises på rangeringen. Vil du fortsatt være med? Velger du Nei, fjernes navnet og poengene fra listen."],
   lbEyeOff:["اسمك مخفي ولا تُرسل نتائجك. هل تريد الظهور في الترتيب؟","Your name is hidden and your results are not sent. Do you want to join the leaderboard?","Navnet ditt er skjult og resultatene sendes ikke. Vil du bli med på rangeringen?"],
   lbPts:["نقاط","points","poeng"],
@@ -1926,8 +1927,8 @@ function paintGrass(g,w,h,dens,rnd,th){
   if(th.embers)for(let i=0;i<w*h/3000;i++){const x=rnd()*w,y=rnd()*h;g.fillStyle=`rgba(255,${90+rnd()*90|0},30,${.3+rnd()*.5})`;g.fillRect(x,y,1.5,1.5);}
 }
 function init3D(){
-  if(typeof THREE==='undefined'){$('#nogl').hidden=false;return false;}
-  try{V.r=new THREE.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'});}catch(e){$('#nogl').hidden=false;return false;}
+  if(typeof THREE==='undefined'){$('#nogl').hidden=false;evt('no_gl',{why:'lib'});return false;}
+  try{V.r=new THREE.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'});}catch(e){$('#nogl').hidden=false;evt('no_gl',{why:'ctx'});return false;}
   _v=new THREE.Vector3();_d=new THREE.Object3D();
   if(S.gfxCheck){delete S.gfxCheck;try{const c=document.createElement('canvas').getContext('webgl'),ext=c&&c.getExtension('WEBGL_debug_renderer_info'),gpu=ext?c.getParameter(ext.UNMASKED_RENDERER_WEBGL):'';if(/Mali-(G31|G51|G52|G57|G68|T)|Adreno \(TM\) ([1-5]\d\d|6[01]\d)|PowerVR/i.test(gpu))S.gfx='med';S.gpu=gpu;save();}catch(e){}}
   V.q=S.gfx||'high';V.hq=V.q!=='low';V.ultra=V.q==='high';
@@ -2901,7 +2902,9 @@ $('#resetBtn').addEventListener('click',()=>{sfx('ui');let m=$('#resetAsk');if(!
 $('#tipCard').addEventListener('click',()=>{clearTimeout(tipTimer);nextTip();});
 $('#upgReset').addEventListener('click',()=>{S.upl={};save();sfx('sell');renderUpg();});
 /* anonymous gameplay statistics (Firebase Analytics through the Android bridge; no-op on web) */
-function track(name,o){try{if(window.AndroidApp&&AndroidApp.logEvent)AndroidApp.logEvent(name,JSON.stringify(o||{}));}catch(e){}}
+function evt(name,o){try{if(window.AndroidApp&&AndroidApp.logEvent)AndroidApp.logEvent(name,JSON.stringify(o||{}));}catch(e){}}
+/* player left a level before it ended (from the pause menu): where, so we can see which levels make players give up */
+function quitEvt(how){try{if(G&&!G.demo&&!G.over)evt('level_quit',{level:G.L+1,how,wave:G.wave,waves:G.waves,lives:G.lives,lives_max:G.maxLives,secs:Math.round((Date.now()-(G.t0||Date.now()))/1000),diff:S.diff||'easy'});}catch(e){}}
 function startLevel(i){
   if(!startLevel.resuming)ckClear();
   if(needMap(i)&&!startLevel.wait){startLevel.wait=1;ensureMap(i,()=>{startLevel.wait=0;startLevel(i);});return;}
@@ -2909,7 +2912,7 @@ function startLevel(i){
   for(const k in hudCache)delete hudCache[k];waveKey='';lastGold=-1;lastHeroKey='';
   buildSkills();buildTowerList();setSpeed(1);G.itemUse={};renderItemBar();refreshDailyUI();
   {const id=G.hero.type;if(HEROES[id].paid&&!heroOwned(id)&&S.trial&&S.trial[id]===1){S.trial[id]=2;save();}}
-  const lv=G.lv;G.maxProg=0;G.t0=Date.now();track('level_start',{level:i+1,diff:S.diff||'hard',hero:G.hero.type});
+  const lv=G.lv;G.maxProg=0;G.t0=Date.now();evt('level_start',{level:i+1,diff:S.diff||'hard',hero:G.hero.type});
   banner(lv.name,`${t('levelN',i+1)} · ${wavesLabel(lv.waves)}${G.assist?' · '+t('assistOn'):''}`);
   const msgs=[];const nt=TORDER.find(k=>TOWERS[k].unlock===i&&i>0);if(nt)msgs.push([t('newDef'),tx(TOWERS[nt].name)+' — '+tx(TOWERS[nt].desc)]);
   if(lv.boss)msgs.push([t('bossLvl'),t('bossWarn')]);
@@ -2929,7 +2932,7 @@ function adviceHTML(i,losses){const lv=getLevel(i),mix=levelMix(i),sep=LANG==='a
   if(losses>=2){if(upgStars()-spentStars()>=3)out.push(t('hintUpg'));if(!G||!G.easy)out.push(t('hintEasy'));}
   if(losses>=3){out.push(t('hintShop'));if(lv.boss)out.push(t('hintBoss'));}
   return `<b>${t('hintT')}</b>${chips}<ul style="margin:6px 0 0;padding:0">${out.slice(0,losses>=2?4:2).map(x=>`<li>${x}</li>`).join('')}</ul>`;}
-function endLevel(win){try{if(G&&!G.demo){const tw={};for(const t of G.towers)tw[t.type]=(tw[t.type]||0)+1;track('level_end',Object.assign({level:G.L+1,diff:S.diff||'hard',win:win?1:0,lives_lost:G.maxLives-G.lives,lives_max:G.maxLives,max_prog:Math.round(Math.min(1,G.maxProg||0)*100),wave:G.wave,waves:G.waves,secs:Math.round((Date.now()-(G.t0||Date.now()))/1000),hero:G.hero.type,towers:G.towers.length,items:Object.values(G.itemUse||{}).reduce((a,b)=>a+(+b||0),0)},Object.fromEntries(Object.entries(tw).map(([k,v])=>['t_'+k,v]))));}}catch(e){}try{TIPQ.length=0;clearTimeout(tipTimer);$('#tipCard').hidden=true;tipBusy=false;}catch(e){}
+function endLevel(win){try{if(G&&!G.demo){const tw={};for(const t of G.towers)tw[t.type]=(tw[t.type]||0)+1;evt('level_end',Object.assign({level:G.L+1,diff:S.diff||'hard',win:win?1:0,lives_lost:G.maxLives-G.lives,lives_max:G.maxLives,max_prog:Math.round(Math.min(1,G.maxProg||0)*100),wave:G.wave,waves:G.waves,secs:Math.round((Date.now()-(G.t0||Date.now()))/1000),hero:G.hero.type,towers:G.towers.length,items:Object.values(G.itemUse||{}).reduce((a,b)=>a+(+b||0),0)},Object.fromEntries(Object.entries(tw).map(([k,v])=>['t_'+k,v]))));}}catch(e){}try{TIPQ.length=0;clearTimeout(tipTimer);$('#tipCard').hidden=true;tipBusy=false;}catch(e){}
   if(!G||G.demo)return;
   ckClear();
   const trialHero=HEROES[G.hero.type].paid&&!heroOwned(G.hero.type)&&S.trial&&S.trial[G.hero.type]===2;endTrial();
@@ -2973,7 +2976,7 @@ function askDiff(then){const d=$('#diffAsk');d.hidden=false;d.querySelectorAll('
 function renderGfxSeg(box,reopen){box.innerHTML=['low','med','high'].map(q=>`<button data-q="${q}" class="${S.gfx===q?'on':''}">${t('gfx_'+q)}${S.gfx===q?' ✓':''}</button>`).join('');
   box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(S.gfx===b.dataset.q)return;S.gfx=b.dataset.q;S.reopen=reopen;if(reopen==='gfx'&&G&&!G.demo)S.reopenL=G.L;save();sfx('ui');setTimeout(()=>location.reload(),150);}));}
 function pauseGame(){if(!G||G.demo||G.over||G.paused)return;G.paused=true;closeSheets();save();renderGfxSeg($('#gfxPause'),'gfx');renderDiffSeg($('#diffPause'),()=>{startLevel(G.L);});updGems();showScreen('pauseScr');}
-$('#playBtn').addEventListener('click',()=>{ensureAudio();sfx('ui');curRegion=null;openWorld();});
+$('#playBtn').addEventListener('click',()=>{ensureAudio();sfx('ui');if((S.unlocked||1)<=2)evt('play_tap',{unlocked:S.unlocked||1});curRegion=null;openWorld();});
 let upgFrom='menu';
 try{$('#upgIco').src=TICON.archer3;}catch(e){}
 $('#upgBtn').addEventListener('click',()=>{ensureAudio();sfx('ui');upgFrom='menu';renderUpg();showScreen('upgScr');});
@@ -2999,8 +3002,8 @@ $('#pauseBtn').addEventListener('click',()=>{ensureAudio();sfx('ui');pauseGame()
 document.querySelector('.stat.wave').addEventListener('click',()=>{const n=performance.now();FPS.taps=FPS.taps.filter(x=>n-x<900);FPS.taps.push(n);if(FPS.taps.length>=3){FPS.on=!FPS.on;FPS.min=99;FPS.taps=[];$('#fpsBox').hidden=!FPS.on;}});
 $('#pauseShop').addEventListener('click',()=>{sfx('ui');shopFrom='pauseScr';renderShop();showScreen('shopScr');});
 $('#resumeBtn').addEventListener('click',()=>{G.paused=false;sfx('ui');showScreen(null);});
-$('#restartBtn').addEventListener('click',()=>{sfx('ui');startLevel(G.L);});
-$('#toLevelsBtn').addEventListener('click',()=>{sfx('ui');endTrial();toMenu('levels');});
+$('#restartBtn').addEventListener('click',()=>{sfx('ui');quitEvt('restart');startLevel(G.L);});
+$('#toLevelsBtn').addEventListener('click',()=>{sfx('ui');quitEvt('quit');endTrial();toMenu('levels');});
 $('#retryBtn').addEventListener('click',()=>{sfx('ui');const L=G.L;maybeInterstitial();startLevel(L);});
 $('#nextBtn').addEventListener('click',()=>{sfx('ui');maybeInterstitial();toMenu('levels');});
 $('#endLevelsBtn').addEventListener('click',()=>{sfx('ui');maybeInterstitial();toMenu('levels');});
@@ -3148,6 +3151,8 @@ resize();
 new ResizeObserver(resize).observe($('#stage'));
 newGame(demoLevel(),true);
 showScreen('menu');
+/* app opened and the menu is on screen: count of opens (1 = first time), load time, graphics level */
+try{S.boots=(S.boots||0)+1;save();evt('app_ready',{n:Math.min(S.boots,99),secs:Math.round(performance.now()/1000),gfx:V.q||'none',gl:V.ready?1:0,unlocked:S.unlocked||1});}catch(e){}
 requestAnimationFrame(frame);
 try{gemInit();updGems();if(S.trial)for(const k in S.trial)if(S.trial[k]===2)S.trial[k]=3;}catch(e){}
 try{const ro=S.reopen;if(ro){delete S.reopen;save();if(ro==='heroScr'){curRegion=null;renderLevels();openHeroes();}else if(ro==='worldScr')openWorld();else if(ro==='gfx'&&S.reopenL!=null){const L=S.reopenL;delete S.reopenL;save();startLevel(L);}}}catch(e){}

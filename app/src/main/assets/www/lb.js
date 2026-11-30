@@ -68,6 +68,9 @@ function levelPoints(){var hard=S.diff==='hard'&&!G.easy,L=G.L,b=lbBase(L)*(hard
   var p=Math.floor(b*lives*(1+LB_SPEED*early)*itemF*(G.assist?.5:1));
   return Math.min(p,lbMax(L,hard));}
 window.lbOnWin=function(){try{if(!G||G.demo)return null;var L=st();seedOld();var k=((S.diff==='hard'&&!G.easy)?'h':'e')+G.L,p=levelPoints(),old=L.best[k]|0;
+  /* first win: the player joins the leaderboard by itself (no question before playing) and is told once how to hide */
+  if(L.on===undefined&&lbAvail()){L.on=true;L.told=0;save();}
+  if(L.on===true&&L.told===0){L.told=1;save();setTimeout(tellJoined,1600);}
   var res={pts:p,best:p>old};if(p>old){L.best[k]=p;if(L.pend.indexOf(k)<0)L.pend.push(k);save();setTimeout(lbSync,1500);}return res;}catch(e){return null;}};
 
 /* ---------- server (Firestore REST, tokens from the app) ---------- */
@@ -134,7 +137,7 @@ window.lbRenderTop=function(){var b=document.getElementById('wTop');if(!b)return
   var res=cache.w||(S.lbCache&&S.lbCache.w);var r=res&&res.rows&&res.rows[0];
   if(r){b.innerHTML='👑 '+flag(r.cc)+' <bdi>'+esc(nameText(r.n))+'</bdi> <small>'+fmt(r.total)+'</small>';b.hidden=false;}else b.hidden=true;
   if(!cache.w||Date.now()-cache.w.t>120000)fetchBoard('').then(function(){if(!document.getElementById('worldScr').hidden)window.lbRenderTop();}).catch(function(){});};
-window.lbRenderMini=function(){try{st();if(lbAvail()&&st().on===undefined&&!window.__ckAsk)setTimeout(askJoin,1200);renderMini();if(st().on===true)lbSync();}catch(e){}};
+window.lbRenderMini=function(){try{st();renderMini();if(st().on===true)lbSync();}catch(e){}};
 function renderFull(){var o=document.getElementById('lbFull');var cc=tab==='c'?st().cc:'';var res=cache[cc||'w']||null;var L=st();
   o.innerHTML='<div class="lbpan">'+head(true)+'<div class="lbrows big">'+boardHTML(res,10)+'</div><div class="lbbot"><button data-lb="name">🎲 '+t('lbName')+'</button><button data-lb="eye">👁 '+t(L.on===true?'lbShown':'lbHiddenBtn')+'</button><button data-lb="del">🗑 '+t('lbDel')+'</button><span>'+t('lbRules')+'</span></div></div>';
   if(!res)fetchBoard(cc).then(renderFull).catch(function(){});}
@@ -144,6 +147,8 @@ function dlg(html,btns,cb){var d=document.getElementById('lbDlg');d.innerHTML='<
 function info(){var ex=lbMax(39,true);dlg('<h3>ⓘ '+t('lbInfoT')+'</h3><ul class="lbinfo"><li>🏁 '+t('lbI1')+'</li><li>❤️ '+t('lbI2')+'</li><li>⚡ '+t('lbI3')+'</li><li>💎 '+t('lbI4')+'</li><li>🔁 '+t('lbI5')+'</li></ul><p class="lbex">'+t('lbIEx',fmt(ex))+'</p>',[t('lbOk')]);}
 function askJoin(){var L=st();if(L.on!==undefined||!document.getElementById('lbDlg').hidden)return;
   dlg('<h3>🏆 '+t('lbJoinT')+'</h3><p>'+t('lbJoinD',flag(L.cc)+' '+esc(nameText(L.n)))+'</p><p class="lbsmall">'+t('lbRules')+'</p>',[t('lbYes'),t('lbNo')],function(i){setOn(i===0);});}
+function tellJoined(){var L=st();try{if(!document.getElementById('lbDlg').hidden||((document.getElementById('dailyPop')||{}).hidden===false))return setTimeout(tellJoined,1500);}catch(e){}
+  dlg('<h3>🏆 '+t('lbNewT')+'</h3><p>'+t('lbNewD',flag(L.cc)+' '+esc(nameText(L.n)))+'</p><p class="lbsmall">'+t('lbRules')+'</p>',[t('lbOk'),'👁 '+t('lbHideMe')],function(i){if(i===1)setOn(false);});}
 function setOn(v){var L=st();L.on=v;save();if(v){seedOld();lbSync().then(function(){cache={};renderMini();if(!document.getElementById('lbFull').hidden)renderFull();});}
   else{tokens().then(function(T){if(T&&L.sv)return lbDeleteServer(T).then(function(){L.sv=null;L.pend=Object.keys(L.best);save();});}).catch(function(){}).then(function(){cache={};renderMini();if(!document.getElementById('lbFull').hidden)renderFull();});}
   renderMini();}

@@ -91,7 +91,7 @@
 .lbtop small{color:#ffd77a;font-weight:800}
 .lbover{z-index:60}
 .lbchip i{display:block;font-style:normal;font-size:10px;color:#ffd84a}
-#updBtn{position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:2px;background:rgba(30,20,10,.88);border:1px solid #d9952f;border-radius:999px;padding:3px 4px 3px 10px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#updBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:2px;background:rgba(30,20,10,.88);border:1px solid #d9952f;border-radius:999px;padding:3px 4px 3px 10px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 #updBtn button{background:none;border:0;color:#f3c76a;font-family:inherit;font-weight:700;font-size:12px;padding:4px 4px;cursor:pointer}
 #updBtn .x{color:#bba98a;font-size:12px;padding:4px 8px}
 </style>
@@ -3154,7 +3154,7 @@ loadModels();
 resize();
 new ResizeObserver(resize).observe($('#stage'));
 newGame(demoLevel(),true);
-/* Google Play in-app update downloaded: a small chip in the bottom-left corner of the main menu only
+/* Google Play in-app update downloaded: a small chip in the bottom centre of the main menu only
    (never during a level, never over other windows). The player can close it; the update is installed
    only when the player taps it. Nothing appears offline: Play only reports a finished download. */
 let UPD=false,UPDX=false;window.__updReady=function(){UPD=true;updShow();};

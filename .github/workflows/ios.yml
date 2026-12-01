@@ -112,7 +112,7 @@ jobs:
           echo "key body length: ${#B64} chars (a valid Apple .p8 is about 200)"
           xcodebuild -project Crystalhold.xcodeproj -scheme Crystalhold -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/Crystalhold.xcarchive \
-            DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Automatic \
+            DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Distribution" \
             -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID \
             archive | tail -n 40
           cat > build/export.plist <<PL

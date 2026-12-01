@@ -101,6 +101,7 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi; xcodebuild -version | head -1
           mkdir -p ~/.appstoreconnect/private_keys
           # Trim stray spaces/newlines pasted into the ID secrets.
           ASC_KEY_ID=$(printf '%s' "$ASC_KEY_ID" | tr -d ' \r\n\t'); ASC_ISSUER_ID=$(printf '%s' "$ASC_ISSUER_ID" | tr -d ' \r\n\t'); APPLE_TEAM_ID=$(printf '%s' "$APPLE_TEAM_ID" | tr -d ' \r\n\t')

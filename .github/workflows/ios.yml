@@ -102,8 +102,11 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p ~/.appstoreconnect/private_keys
-          printf '%s' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
           KEY=~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          # Normalise the pasted key: drop Windows line ends/spaces, rebuild the PEM with 64-char lines.
+          B64=$(printf '%s' "$ASC_KEY_P8" | tr -d '\r' | sed -e 's/-----[A-Z ]*-----//g' | tr -d ' \n\t')
+          { echo "-----BEGIN PRIVATE KEY-----"; printf '%s' "$B64" | fold -w 64; echo; echo "-----END PRIVATE KEY-----"; } > "$KEY"
+          echo "key body length: ${#B64} chars (a valid Apple .p8 is about 200)"
           xcodebuild -project Crystalhold.xcodeproj -scheme Crystalhold -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/Crystalhold.xcarchive \
             DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Automatic \

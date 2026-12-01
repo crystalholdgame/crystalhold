@@ -39,6 +39,7 @@ public class MainActivity extends ComponentActivity {
     private BillingManager billing;
     private FirebaseAnalytics analytics;
     private Leaderboard leaderboard;
+    private AppUpdates updates;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -103,6 +104,8 @@ public class MainActivity extends ComponentActivity {
         billing = new BillingManager(this, this::js);
         ads = new AdsManager(this, this::js, () -> billing.isAdFree());
         leaderboard = new Leaderboard(this, this::js);
+        updates = new AppUpdates(this, this::js);
+        web.postDelayed(() -> { if (updates != null && !isFinishing()) updates.check(); }, 6000);
         /* start the ads (consent check + SDK) a little after the game page has begun loading, so the first
            seconds - when the phone is busiest - are not shared with the ads SDK */
         web.postDelayed(() -> { if (ads != null && !isFinishing()) ads.start(); }, 2500);
@@ -142,11 +145,13 @@ public class MainActivity extends ComponentActivity {
         if (web != null) web.onResume();
         hideSystemBars();
         if (billing != null) billing.refresh();
+        if (updates != null) updates.resume();
     }
 
     @Override
     protected void onDestroy() {
         if (billing != null) billing.destroy();
+        if (updates != null) updates.destroy();
         if (web != null) {
             web.removeJavascriptInterface("AndroidApp");
             web.destroy();
@@ -239,6 +244,12 @@ public class MainActivity extends ComponentActivity {
         @JavascriptInterface
         public void requestReview() {
             runOnUiThread(() -> { if (leaderboard != null) leaderboard.askReview(); });
+        }
+
+        /** "Update ready - tap to restart" was tapped. */
+        @JavascriptInterface
+        public void completeUpdate() {
+            runOnUiThread(() -> { if (updates != null) updates.complete(); });
         }
 
         @JavascriptInterface

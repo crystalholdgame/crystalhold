@@ -91,6 +91,9 @@
 .lbtop small{color:#ffd77a;font-weight:800}
 .lbover{z-index:60}
 .lbchip i{display:block;font-style:normal;font-size:10px;color:#ffd84a}
+#updBtn{position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:2px;background:rgba(30,20,10,.88);border:1px solid #d9952f;border-radius:999px;padding:3px 4px 3px 10px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#updBtn button{background:none;border:0;color:#f3c76a;font-family:inherit;font-weight:700;font-size:12px;padding:4px 4px;cursor:pointer}
+#updBtn .x{color:#bba98a;font-size:12px;padding:4px 8px}
 </style>
 <title>حراس الكريستال</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -660,6 +663,7 @@ const STR={
   lbYes:["نعم","Yes","Ja"],
   lbNo:["لا، شكراً","No thanks","Nei takk"],
   lbOk:["حسناً","OK","OK"],
+  updReady:['🔄 التحديث جاهز – اضغط لإعادة التشغيل','🔄 Update ready – tap to restart','🔄 Oppdatering klar – trykk for å starte på nytt'],
   lbNewT:['أنت الآن في الترتيب العالمي!','You are on the world leaderboard!','Du er nå på verdensrangeringen!'],lbNewD:['اسمك {0}. يظهر فقط هذا الاسم وعلم بلدك ونجومك ونقاطك – لا شيء غير ذلك. اضغط 👁 لإخفاء اسمك في أي وقت.','Your name is {0}. Only this name, your country flag, stars and points are shown – nothing else. Tap 👁 to hide your name at any time.','Navnet ditt er {0}. Bare dette navnet, flagget, stjernene og poengene vises – ikke noe annet. Trykk 👁 for å skjule navnet når som helst.'],lbHideMe:['أخفِ اسمي','Hide my name','Skjul navnet mitt'],
   lbEyeOn:["اسمك ظاهر في الترتيب. هل تريد أن تبقى ظاهراً؟ إذا اخترت لا يُحذف اسمك ونقاطك من القائمة.","You are shown in the leaderboard. Stay in it? If you choose No, your name and points are removed from the list.","Du vises på rangeringen. Vil du fortsatt være med? Velger du Nei, fjernes navnet og poengene fra listen."],
   lbEyeOff:["اسمك مخفي ولا تُرسل نتائجك. هل تريد الظهور في الترتيب؟","Your name is hidden and your results are not sent. Do you want to join the leaderboard?","Navnet ditt er skjult og resultatene sendes ikke. Vil du bli med på rangeringen?"],
@@ -3150,6 +3154,17 @@ loadModels();
 resize();
 new ResizeObserver(resize).observe($('#stage'));
 newGame(demoLevel(),true);
+/* Google Play in-app update downloaded: a small chip in the bottom-left corner of the main menu only
+   (never during a level, never over other windows). The player can close it; the update is installed
+   only when the player taps it. Nothing appears offline: Play only reports a finished download. */
+let UPD=false,UPDX=false;window.__updReady=function(){UPD=true;updShow();};
+function updShow(){try{let b=$('#updBtn');if(!UPD){return;}
+  if(!b){b=document.createElement('div');b.id='updBtn';b.innerHTML='<button class="go"></button><button class="x" aria-label="close">✕</button>';
+    b.querySelector('.go').onclick=()=>{try{APP&&APP.completeUpdate&&APP.completeUpdate();}catch(e){}};
+    b.querySelector('.x').onclick=()=>{UPDX=true;b.hidden=true;};document.body.appendChild(b);}
+  b.querySelector('.go').textContent=t('updReady');
+  const m=$('#menu');b.hidden=UPDX||!m||m.hidden||!!(G&&!G.demo&&!G.over);}catch(e){}}
+setInterval(updShow,1500);
 showScreen('menu');
 /* app opened and the menu is on screen: count of opens (1 = first time), load time, graphics level */
 try{S.boots=(S.boots||0)+1;save();evt('app_ready',{n:Math.min(S.boots,99),secs:Math.round(performance.now()/1000),gfx:V.q||'none',gl:V.ready?1:0,unlocked:S.unlocked||1});}catch(e){}

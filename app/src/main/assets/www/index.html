@@ -1111,7 +1111,7 @@ function getLevel(i){
   if(i>=8){let n=0;const r=rnd();if(i<30)n=r<.5?1:0;else if(i<60)n=r<.35?2:1;else n=r<.7?2:1;if(i>=90)n=2;
     const pool=Object.keys(MODS).filter(m=>!(m==='fragile'&&i<40)&&!(m==='regen'&&i<20)&&!(m==='elite'&&i<25));
     while(mods.length<n&&pool.length){const k=pool.splice(Math.floor(rnd()*pool.length),1)[0];mods.push(k);}}
-  const lv={i,region,theme:REGIONS[region].theme,boss,mods,waves:i===0?5:7+Math.floor(i*8/99),hp:(1+2.6*Math.pow(i/99,.95))*diffK(i),maxP:(i<6?10+i:10+Math.floor(rnd()*5))+Math.floor(i/25),
+  const lv={i,region,theme:REGIONS[region].theme,boss,mods,waves:i<6?5:7+Math.floor(i*8/99),hp:(1+2.6*Math.pow(i/99,.95))*diffK(i),maxP:(i<6?10+i:10+Math.floor(rnd()*5))+Math.floor(i/25),
     name:tx(REGIONS[region].name)+' '+(i%10+1)};
   lv.hp*=hpTune(i)*(LVT[i]||1);
   lv.feat=levelFeat(i,lv.theme);

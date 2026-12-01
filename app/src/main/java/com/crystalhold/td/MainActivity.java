@@ -246,6 +246,20 @@ public class MainActivity extends ComponentActivity {
             runOnUiThread(() -> { if (leaderboard != null) leaderboard.askReview(); });
         }
 
+        /** Country of the mobile network (or SIM), e.g. "NO"; "" if unknown (Wi-Fi-only tablets). Used only for the leaderboard flag. */
+        @JavascriptInterface
+        public String country() {
+            try {
+                android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+                String c = tm != null ? tm.getNetworkCountryIso() : null;
+                if (c == null || c.length() != 2) c = tm != null ? tm.getSimCountryIso() : null;
+                if (c == null || c.length() != 2) c = java.util.Locale.getDefault().getCountry();
+                return c == null ? "" : c.toUpperCase(java.util.Locale.ROOT);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
         /** "Update ready - tap to restart" was tapped. */
         @JavascriptInterface
         public void completeUpdate() {

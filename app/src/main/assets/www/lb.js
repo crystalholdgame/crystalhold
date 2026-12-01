@@ -38,7 +38,7 @@ cl('DE AT CH LI','de');cl('IT SM VA','it');cl('NO','no');cl('SE','sv');cl('NL BE
 function nameText(n){if(!n||n.length<4)return '—';var w=W[n[3]]||W.en;var a=w.a[n[0]]||w.a[0],b=w.n[n[1]]||w.n[0];
   if(w.o==='n_a')return b+'_'+a+n[2];if(w.o==='na')return b+a+n[2];return a+b+n[2];}
 function newName(lang){var w=W[lang]||W.en;return [Math.floor(Math.random()*w.a.length),Math.floor(Math.random()*w.n.length),1+Math.floor(Math.random()*99),W[lang]?lang:'en'];}
-function myCountry(){var c='';try{var ls=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']);
+function myCountry(){var c='';try{if(window.AndroidApp&&AndroidApp.country){c=String(AndroidApp.country()||'').toUpperCase();if(/^[A-Z]{2}$/.test(c))return c;c='';}var ls=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']);
   for(var i=0;i<ls.length&&!c;i++){var m=/[-_]([A-Za-z]{2})\b/.exec(ls[i]||'');if(m)c=m[1].toUpperCase();}
   if(!c){var loc=Intl.DateTimeFormat().resolvedOptions().locale||'';var m2=/[-_]([A-Za-z]{2})\b/.exec(loc);if(m2)c=m2[1].toUpperCase();}}catch(e){}
   return /^[A-Z]{2}$/.test(c)?c:'';}
@@ -47,7 +47,9 @@ window.lbFlag=flag;
 
 /* ---------- local state ---------- */
 function st(){S.lb=S.lb||{};var L=S.lb;L.best=L.best||{};L.sv=L.sv||null;L.pend=L.pend||[];
-  if(!L.cc&&L.cc!=='')L.cc=myCountry();if(!L.n){L.n=newName(CC_LANG[L.cc]||'en');}return L;}
+  if(!L.cc&&L.cc!=='')L.cc=myCountry();
+  /* the flag now comes from the phone network (not the phone language): fix flags saved by older versions once (the server copy follows with the next better score) */
+  if(!L.ccNet&&window.AndroidApp&&AndroidApp.country){var nc=myCountry();if(nc)L.cc=nc;L.ccNet=1;}if(!L.n){L.n=newName(CC_LANG[L.cc]||'en');}return L;}
 function lbAvail(){try{return !!(window.AndroidApp&&AndroidApp.lbTokens);}catch(e){return false;}}
 window.lbAvail=lbAvail;
 function lbTotal(){var L=st(),s=0;for(var k in L.best)s+=L.best[k]|0;return s;}

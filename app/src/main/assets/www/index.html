@@ -94,6 +94,23 @@
 #updBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:2px;background:rgba(30,20,10,.88);border:1px solid #d9952f;border-radius:999px;padding:3px 4px 3px 10px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 #updBtn button{background:none;border:0;color:#f3c76a;font-family:inherit;font-weight:700;font-size:12px;padding:4px 4px;cursor:pointer}
 #updBtn .x{color:#bba98a;font-size:12px;padding:4px 8px}
+body.coaching #tipCard{visibility:hidden}
+#coach{position:absolute;inset:0;z-index:40;pointer-events:none}
+#coach .c-hand{position:absolute;font-size:44px;line-height:1;transform:translate(-50%,0);filter:drop-shadow(0 3px 4px rgba(0,0,0,.6));animation:cHand 1s ease-in-out infinite}
+#coach .c-hand.down{transform:translate(-50%,-100%);animation-name:cHandD}
+@keyframes cHand{0%,100%{margin-top:0}50%{margin-top:10px}}@keyframes cHandD{0%,100%{margin-top:0}50%{margin-top:-10px}}
+#coach .c-ring{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;border:3px solid #ffd36a;box-shadow:0 0 14px #ffd36a;animation:cRing 1.2s ease-out infinite}
+@keyframes cRing{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.25);opacity:0}}
+#coach .c-bub{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);width:min(560px,88%);pointer-events:auto;background:rgba(24,16,8,.94);border:2px solid var(--gold);border-radius:16px;padding:10px 14px 8px;box-shadow:0 6px 20px rgba(0,0,0,.5);font-size:14px;line-height:1.35}
+#coach .c-bub.low{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}
+#coach .c-bub b{display:block;font-family:var(--f-display);font-weight:400;color:var(--gold-2);font-size:16px;margin-bottom:2px}
+#coach .c-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+#coach .c-btns button{border:0;border-radius:10px;padding:6px 14px;font-family:inherit;font-weight:800;font-size:13px;background:#3a2a18;color:var(--text,#f3e6c8)}
+#coach .c-btns button.pri{background:linear-gradient(#f3c76a,#d9952f);color:#2a1606}
+#coach .c-btns button.skip{background:none;color:var(--dim,#bba98a);font-weight:700;font-size:12px}
+#coach .c-tws{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:4px;max-height:52vh;overflow:auto}
+#coach .c-tw{display:flex;gap:8px;align-items:center}#coach .c-tw img{width:40px;height:40px;object-fit:contain;flex:none}
+#coach .c-tw b{font-family:inherit;font-weight:800;font-size:13px;margin:0}#coach .c-tw span{display:block;font-size:11.5px;color:var(--dim,#cdbb98);line-height:1.25}
 </style>
 <title>حراس الكريستال</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -319,6 +336,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .prow{display:flex;gap:8px;width:min(460px,90vw);justify-content:center;align-items:center;flex-wrap:wrap}.prow>.btn{flex:1 1 0;min-width:0;width:auto;font-size:15px}
 .dseg button.easy.on{background:#5fc24a;color:#0d2a05}.dseg button.hard.on{background:#e0502a;color:#fff}
 .rdseg{align-self:stretch;flex:1 1 100%!important;display:flex}.rdseg button{flex:1;padding:4px 6px;font-size:12px}
+.rnode .tb{position:absolute;top:-10px;left:-8px;font-style:normal;font-size:16px;filter:drop-shadow(0 1px 2px #000);z-index:2}
 .rnode .hb{position:absolute;top:-10px;right:-8px;font-style:normal;font-size:16px;filter:drop-shadow(0 1px 2px #000);z-index:2}
 .diffask{position:absolute;inset:0;z-index:10;background:rgba(10,7,4,.72);display:grid;place-items:center;padding:16px}
 .dbox{width:min(560px,94vw);display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px;border-radius:18px;border:2px solid var(--gold);background:linear-gradient(180deg,#3d2e20,#1e160e);text-align:center}
@@ -663,6 +681,24 @@ const STR={
   lbYes:["نعم","Yes","Ja"],
   lbNo:["لا، شكراً","No thanks","Nei takk"],
   lbOk:["حسناً","OK","OK"],
+  cTitle:['الدرس التعليمي','Tutorial','Opplæring'],
+  cSkip:['تخطَّ الدرس','Skip tutorial','Hopp over'],
+  cOk:['فهمت!','Got it!','Skjønner!'],
+  cYes:['نعم، علّمني','Yes, show me','Ja, vis meg'],
+  cNo:['لا، سألعب فقط','No, just play','Nei, bare spill'],
+  cAgain:['هذه مرحلة التعليم. هل تريد الدرس مرة أخرى؟','This is the tutorial level. Do you want the lesson again?','Dette er opplæringsbrettet. Vil du ha leksjonen igjen?'],
+  cPlot:['الوحوش تمشي على الطريق نحو الكريستالة 💎. ابنِ الأبراج على البقع الدائرية لتوقفها. اضغط على هذه البقعة!','Monsters walk along the road to your crystal 💎. Build towers on the round spots to stop them. Tap this spot!','Monstrene går langs veien mot krystallen din 💎. Bygg tårn på de runde plassene for å stoppe dem. Trykk på denne plassen!'],
+  cArcher:['🏹 برج الرماة: رخيص وسريع، ويصيب الوحوش الطائرة أيضاً. اضغط عليه، ثم اضغط مرة ثانية للبناء.','🏹 Archer Tower: cheap and fast, and it also hits flying monsters. Tap it, then tap it again to build.','🏹 Bueskyttertårn: billig og raskt, og treffer også flygende monstre. Trykk på det, og trykk igjen for å bygge.'],
+  cTowersT:['لكل برج مهمة','Every tower has a job','Hvert tårn har en jobb'],
+  cCannon:['الآن ابنِ 💣 مدفعاً في بقعة أخرى، فانفجاره يصيب مجموعات كاملة. اضغط على هذه البقعة!','Now build a 💣 Cannon on another spot — its blast hits whole groups. Tap this spot!','Bygg nå en 💣 Kanon på en annen plass — eksplosjonen treffer hele grupper. Trykk på denne plassen!'],
+  cCannonPick:['اضغط على المدفع، ثم اضغط مرة ثانية للبناء. انتبه: المدفع لا يصيب الطائرين!','Tap the Cannon, then tap it again to build. Careful: cannons cannot hit flyers!','Trykk på kanonen, og trykk igjen for å bygge. Obs: kanoner treffer ikke flygende!'],
+  cUpg:['اضغط على برج الرماة لتقويه.','Tap your Archer Tower to make it stronger.','Trykk på bueskyttertårnet for å gjøre det sterkere.'],
+  cUpgBtn:['اضغط ⬆ للتطوير. الأبراج المطوَّرة تضرب أقوى بكثير!','Tap ⬆ to upgrade it. Upgraded towers hit much harder!','Trykk ⬆ for å oppgradere. Oppgraderte tårn slår mye hardere!'],
+  cWave:['ممتاز! اضغط «ابدأ الموجة» لتأتي الوحوش. استدعاء الموجة مبكراً يعطيك نقاطاً أكثر.','Well done! Tap «Start wave» to call the monsters. Calling a wave early gives more points.','Bra jobbet! Trykk «Start bølge» for å kalle monstrene. Å kalle en bølge tidlig gir flere poeng.'],
+  cHero:['هذا بطلك! يقاتل بجانب الأبراج، ويقوى مع كل مرحلة، وإذا سقط يعود بعد ثوانٍ. اضغط على الطريق ليذهب إلى مكان القتال.','This is your hero! Heroes fight beside your towers, get stronger every level, and come back a few seconds after falling. Tap the road to send your hero to the fight.','Dette er helten din! Helter kjemper ved siden av tårnene, blir sterkere for hvert brett og kommer tilbake noen sekunder etter at de faller. Trykk på veien for å sende helten til kampen.'],
+  cSkill:['لبطلك قوى خاصة تعود بعد وقت قصير. اضغط على واحدة لتستخدمها! بعض القوى تحتاج بعدها ضغطة على الطريق لتختار مكانها. ويمكنك اختيار أبطال آخرين قبل كل مرحلة.','Your hero has special powers that recharge after a short time. Tap one to use it! Some powers then need a tap on the road to choose where. You can pick other heroes before each level.','Helten din har spesialkrefter som lades opp igjen etter kort tid. Trykk på en for å bruke den! Noen krefter trenger et trykk på veien for å velge hvor. Du kan velge andre helter før hvert brett.'],
+  cReady:['أنت جاهز!','You are ready!','Du er klar!'],
+  cDone:['احمِ الكريستالة 💎. انتبه للوحوش الطائرة في آخر موجة! ويمكنك العودة إلى هذه المرحلة 🎓 في أي وقت لتتعلم من جديد.','Protect the crystal 💎. Watch out for flying monsters in the last wave! You can come back to this level 🎓 any time to learn again.','Beskytt krystallen 💎. Se opp for flygende monstre i siste bølge! Du kan komme tilbake til dette brettet 🎓 når som helst for å lære igjen.'],
   updReady:['🔄 التحديث جاهز – اضغط لإعادة التشغيل','🔄 Update ready – tap to restart','🔄 Oppdatering klar – trykk for å starte på nytt'],
   lbNewT:['أنت الآن في الترتيب العالمي!','You are on the world leaderboard!','Du er nå på verdensrangeringen!'],lbNewD:['اسمك {0}. يظهر فقط هذا الاسم وعلم بلدك ونجومك ونقاطك – لا شيء غير ذلك. اضغط 👁 لإخفاء اسمك في أي وقت.','Your name is {0}. Only this name, your country flag, stars and points are shown – nothing else. Tap 👁 to hide your name at any time.','Navnet ditt er {0}. Bare dette navnet, flagget, stjernene og poengene vises – ikke noe annet. Trykk 👁 for å skjule navnet når som helst.'],lbHideMe:['أخفِ اسمي','Hide my name','Skjul navnet mitt'],
   lbEyeOn:["اسمك ظاهر في الترتيب. هل تريد أن تبقى ظاهراً؟ إذا اخترت لا يُحذف اسمك ونقاطك من القائمة.","You are shown in the leaderboard. Stay in it? If you choose No, your name and points are removed from the list.","Du vises på rangeringen. Vil du fortsatt være med? Velger du Nei, fjernes navnet og poengene fra listen."],
@@ -788,6 +824,7 @@ function acMul(e,src){if(!src)return 1;return classMul(ENEMIES[e.type].ac,src,G?
 function strongVs(src){return Object.keys(ACLS).filter(c=>ACLS[c].m[src]>=1.3);}
 function weakVs(src){return Object.keys(ACLS).filter(c=>ACLS[c].m[src]<=.75);}
 const TORDER=['archer','cannon','frost','lightning','ballista','mortar'];
+TORDER.forEach(k=>{TOWERS[k].unlock=0;});
 const ENEMIES={
   goblin:{ac:'flesh',name:N3('عفريت','Goblin','Nisse'),desc:N3('ضعيف لكنه كثير','Weak but numerous','Svak, men mange'),hp:34,sp:1.05,gold:5,armor:0,r:.26,atk:5,lives:1},
   wolf:{ac:'light',name:N3('ذئب','Wolf','Ulv'),desc:N3('سريع جداً','Very fast','Svært rask'),hp:22,sp:2.0,gold:4,armor:0,r:.25,atk:4,lives:1},
@@ -1074,7 +1111,7 @@ function getLevel(i){
   if(i>=8){let n=0;const r=rnd();if(i<30)n=r<.5?1:0;else if(i<60)n=r<.35?2:1;else n=r<.7?2:1;if(i>=90)n=2;
     const pool=Object.keys(MODS).filter(m=>!(m==='fragile'&&i<40)&&!(m==='regen'&&i<20)&&!(m==='elite'&&i<25));
     while(mods.length<n&&pool.length){const k=pool.splice(Math.floor(rnd()*pool.length),1)[0];mods.push(k);}}
-  const lv={i,region,theme:REGIONS[region].theme,boss,mods,waves:7+Math.floor(i*8/99),hp:(1+2.6*Math.pow(i/99,.95))*diffK(i),maxP:(i<6?10+i:10+Math.floor(rnd()*5))+Math.floor(i/25),
+  const lv={i,region,theme:REGIONS[region].theme,boss,mods,waves:i===0?5:7+Math.floor(i*8/99),hp:(1+2.6*Math.pow(i/99,.95))*diffK(i),maxP:(i<6?10+i:10+Math.floor(rnd()*5))+Math.floor(i/25),
     name:tx(REGIONS[region].name)+' '+(i%10+1)};
   lv.hp*=hpTune(i)*(LVT[i]||1);
   lv.feat=levelFeat(i,lv.theme);
@@ -1289,7 +1326,7 @@ function newGame(i,demo=false){
   const assist=!demo&&S.assistL===i;S.assistL=null;
   const easy=!demo&&S.diff==='easy';
   const lives=((window.LVLIVES&&LVLIVES[i]!=null)?LVLIVES[i]:(lv.mods.includes('fragile')?8:15))+(demo?0:ukB('walls'))+(assist?5:0)+(easy?BAL.ezLives:0);
-  G={L:i,lv,path,paths,grid,painted:!!lv.pmap,mapH:lv.pmap?COLS*lv.pmap.aspect:ROWS,plots,demo,bn,gold:Math.round((170+6*Math.min(i,60)+45*(paths.length-1))*(scarce?.75:1)*(easy?EZ.gold:1))+(demo?0:ukB('gold')),easy,lives,maxLives:lives,wave:0,waves:lv.waves,queue:[],enemies:[],towers:[],tmap:{},projs:[],parts:[],texts:[],bolts:[],decals:[],meteors:[],
+  G={L:i,lv,path,paths,grid,painted:!!lv.pmap,mapH:lv.pmap?COLS*lv.pmap.aspect:ROWS,plots,demo,bn,gold:Math.round(((i===0?250:170)+6*Math.min(i,60)+45*(paths.length-1))*(scarce?.75:1)*(easy?EZ.gold:1))+(demo?0:ukB('gold')),easy,lives,maxLives:lives,wave:0,waves:lv.waves,queue:[],enemies:[],towers:[],tmap:{},projs:[],parts:[],texts:[],bolts:[],decals:[],meteors:[],
      assist,time:0,speed:1,paused:false,over:false,shake:0,castleHit:0,selected:null,buildCell:null,targeting:null,cleared:0,kills:0,nextId:1,demoT:0,flag:null};
   if(!demo&&(!HEROES[S.hero]||!heroOpen(S.hero)))S.hero=(S.ownHero&&HEROES[S.ownHero]&&heroOpen(S.ownHero))?S.ownHero:'mage';
   if(!demo&&HEROES[S.hero]&&(!HEROES[S.hero].paid||heroOwned(S.hero)))S.ownHero=S.hero;
@@ -1327,6 +1364,7 @@ function makeWave(lv,w,N){
   const fm=1/Math.sqrt(Math.max(1,F.length));F.forEach((f,k)=>{if(w<2+k*2)return;if(f==='frog')add('frog',(2+w*.7)*(i<10?.6:1)*fm,.5);else if(f==='icewolf')add('icewolf',(2+w*.55)*fm,.3);else if(f==='direwolf'){add('direwolf',1+Math.floor(w/5),1.4);add('wolf',(2+w*.5)*fm,.25);}else if(f==='drake')add('drake',Math.max(1,Math.round((1+w/4)*fm)),1.2);});
   if(lv.dom&&w>=2){const ts=DOMT[lv.dom].filter(k=>k!=='darkknight'||i>=35).filter(k=>k!=='icewolf'||i>=6),k=ts[w%ts.length],big=ENEMIES[k].hp>150;add(k,big?1+Math.floor(w/3):2+w*.6,big?1.3:.45);}
   if(w%4===0)addB('wolf',w===4?5:4+w*.8,.22);
+  if(i===0&&w===N)addB('bat',4,.7,true);
   const TH=lv.theme;
   if(i>=60&&w>=3&&['ruins','citadel','dark'].includes(TH))add('skel',1+Math.floor(w/3),1.1);
   if(i>=50&&w>=2&&['volcano','desert'].includes(TH))add('imp',2+w*.5,.4);
@@ -2779,7 +2817,7 @@ function renderLevels(){applyModeUI();
   const box=$('#rNodes');box.innerHTML='';const cur=viewSel!==null?viewSel:S.sel,next=Math.min(S.unlocked-1,NLEV-1);
   REGNODES[curRegion].forEach(([x,y],k)=>{const i=curRegion*10+k,locked=i>=S.unlocked,st=S.stars[i]||0,b=document.createElement('button');
     b.className='rnode'+(k===9?' boss':'')+(locked?' lock':'')+(i===cur?' sel':'')+(i===next&&!st?' next':'');b.style.left=x*1536+'px';b.style.top=y*864+'px';
-    b.innerHTML=`${!locked&&S.hard&&S.hard[i]?'<i class="hb">🔥</i>':''}<span class="n">${locked?'🔒':i+1}</span>${locked?'':`<span class="st">${[0,1,2].map(j=>`<svg class="${j<st?'on':''}" viewBox="0 0 24 24"><path d="${STAR}"/></svg>`).join('')}</span>`}`;
+    b.innerHTML=`${i===0?'<i class="tb">🎓</i>':''}${!locked&&S.hard&&S.hard[i]?'<i class="hb">🔥</i>':''}<span class="n">${locked?'🔒':i+1}</span>${locked?'':`<span class="st">${[0,1,2].map(j=>`<svg class="${j<st?'on':''}" viewBox="0 0 24 24"><path d="${STAR}"/></svg>`).join('')}</span>`}`;
     b.addEventListener('click',()=>{sfx('ui');if(locked){viewSel=i;}else{if(S.sel===i&&viewSel===null){ensureAudio();startLevel(i);return;}viewSel=null;S.sel=i;save();}renderLevels();});box.appendChild(b);});
   const hb=$('#rHero'),H=HEROES[S.hero];hb.querySelector('img').src=heroImg(S.hero);hb.querySelector('b').textContent=tx(H.name).split(' ')[0]+' · Lv'+heroLevel(S.xp[S.hero]||0);
   renderInfo();requestAnimationFrame(()=>{layoutMap($('#rBox'),'region');placeRP();});
@@ -2922,6 +2960,7 @@ function startLevel(i){
   if(lv.boss)msgs.push([t('bossLvl'),t('bossWarn')]);
   lv.mods.forEach(m=>msgs.push([tx(MODS[m].name),tx(MODS[m].desc)]));
   msgs.forEach(([a,b],k)=>setTimeout(()=>{if(G&&G.L===i&&!G.demo&&G.wave===0)banner(a,b);},2500*(k+1)));
+  if(i===0&&window.coachStart)coachStart();
   showHint(i===0&&!S.seenTut?t('tutBuild'):null);
   if(i<10){S.seenTw=S.seenTw||{};TORDER.filter(k=>TOWERS[k].unlock<=i&&!S.seenTw[k]).forEach((k,n)=>{S.seenTw[k]=1;setTimeout(()=>{if(G&&G.L===i&&!G.demo)tipTower(k);},1800+n*300);});save();}
 }
@@ -3188,5 +3227,6 @@ window.__booted=true;setTimeout(function(){try{ckAsk();}catch(e){}},900);setTime
 
 <script src="heroes2.js"></script>
 <script src="lb.js"></script>
+<script src="coach.js"></script>
 </body>
 </html>

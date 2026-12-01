@@ -11,7 +11,7 @@ on:
 
 jobs:
   simulator:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - name: Get the code
@@ -69,7 +69,7 @@ jobs:
     # Signed build + upload to App Store Connect (TestFlight). Runs only by hand, once the Apple account secrets exist:
     # APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the .p8 file content), ADMOB_IOS_APP_ID.
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

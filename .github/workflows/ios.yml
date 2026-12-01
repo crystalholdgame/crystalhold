@@ -102,6 +102,9 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p ~/.appstoreconnect/private_keys
+          # Trim stray spaces/newlines pasted into the ID secrets.
+          ASC_KEY_ID=$(printf '%s' "$ASC_KEY_ID" | tr -d ' \r\n\t'); ASC_ISSUER_ID=$(printf '%s' "$ASC_ISSUER_ID" | tr -d ' \r\n\t'); APPLE_TEAM_ID=$(printf '%s' "$APPLE_TEAM_ID" | tr -d ' \r\n\t')
+          echo "id lengths: key ${#ASC_KEY_ID} (10), issuer ${#ASC_ISSUER_ID} (36), team ${#APPLE_TEAM_ID} (10)"
           KEY=~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
           # Normalise the pasted key: drop Windows line ends/spaces, rebuild the PEM with 64-char lines.
           B64=$(printf '%s' "$ASC_KEY_P8" | tr -d '\r' | sed -e 's/-----[A-Z ]*-----//g' | tr -d ' \n\t')

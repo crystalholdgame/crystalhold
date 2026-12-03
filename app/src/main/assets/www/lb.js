@@ -112,7 +112,7 @@ function rankAbove(cc,total){var f={fieldFilter:{field:{fieldPath:'total'},op:'G
   return {structuredAggregationQuery:{structuredQuery:{from:[{collectionId:'players'}],where:w},aggregations:[{alias:'n',count:{}}]}};}
 var cache={};
 function fetchBoard(cc){var L=st();return tokens().then(function(T){if(!T)throw 0;
-  return Promise.all([api('/documents:runQuery',{structuredQuery:q(cc,10)},T),
+  return Promise.all([api('/documents:runQuery',{structuredQuery:q(cc,20)},T),
     (L.on===true&&L.sv&&L.sv.total>0)?api('/documents:runAggregationQuery',rankAbove(cc,L.sv.total),T).catch(function(){return null;}):Promise.resolve(null)]).then(function(r){
     var rows=(r[0]||[]).filter(function(x){return x.document;}).map(function(x){var f=x.document.fields||{},n=((f.n||{}).arrayValue||{}).values||[];
       return {me:x.document.name.split('/').pop()===T.uid,n:[+((n[0]||{}).integerValue||0),+((n[1]||{}).integerValue||0),+((n[2]||{}).integerValue||0),(n[3]||{}).stringValue||'en'],cc:(f.cc||{}).stringValue||'',total:+((f.total||{}).integerValue||0),stars:+((f.stars||{}).integerValue||0)};});
@@ -141,7 +141,7 @@ window.lbRenderTop=function(){var b=document.getElementById('wTop');if(!b)return
   if(!cache.w||Date.now()-cache.w.t>120000)fetchBoard('').then(function(){if(!document.getElementById('worldScr').hidden)window.lbRenderTop();}).catch(function(){});};
 window.lbRenderMini=function(){try{st();renderMini();if(st().on===true)lbSync();}catch(e){}};
 function renderFull(){var o=document.getElementById('lbFull');var cc=tab==='c'?st().cc:'';var res=cache[cc||'w']||null;var L=st();
-  o.innerHTML='<div class="lbpan">'+head(true)+'<div class="lbrows big">'+boardHTML(res,10)+'</div><div class="lbbot"><button data-lb="name">🎲 '+t('lbName')+'</button><button data-lb="eye">👁 '+t(L.on===true?'lbShown':'lbHiddenBtn')+'</button><button data-lb="del">🗑 '+t('lbDel')+'</button><span>'+t('lbRules')+'</span></div></div>';
+  o.innerHTML='<div class="lbpan">'+head(true)+'<div class="lbrows big">'+boardHTML(res,20)+'</div><div class="lbbot"><button data-lb="name">🎲 '+t('lbName')+'</button><button data-lb="eye">👁 '+t(L.on===true?'lbShown':'lbHiddenBtn')+'</button><button data-lb="del">🗑 '+t('lbDel')+'</button><span>'+t('lbRules')+'</span></div></div>';
   if(!res)fetchBoard(cc).then(renderFull).catch(function(){});}
 function openFull(){var o=document.getElementById('lbFull');o.hidden=false;renderFull();}
 function dlg(html,btns,cb){var d=document.getElementById('lbDlg');d.innerHTML='<div class="lbdbox">'+html+'<div class="lbdb">'+btns.map(function(b,i){return '<button data-i="'+i+'" class="'+(i===0?'pri':'')+'">'+b+'</button>';}).join('')+'</div></div>';d.hidden=false;

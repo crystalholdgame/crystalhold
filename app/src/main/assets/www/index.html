@@ -622,7 +622,19 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
   d.innerHTML='<div style="font-size:40px">💎</div><div>'+(ar?'تعذّر تشغيل اللعبة. حدّث Android System WebView وChrome من Google Play ثم أعد المحاولة.':no?'Spillet kunne ikke starte. Oppdater Android System WebView og Chrome i Google Play, og prøv igjen.':'The game could not start. Update Android System WebView and Chrome from Google Play, then try again.')+'</div>';
   var b=document.createElement('button');b.textContent=ar?'إعادة المحاولة':no?'Prøv igjen':'Try again';b.style.cssText='padding:14px 28px;border:0;border-radius:14px;background:#e9b44c;color:#2a1300;font:800 17px system-ui';b.onclick=function(){location.reload();};d.appendChild(b);
   var s=document.createElement('div');s.style.cssText='font:400 11px monospace;opacity:.5;max-width:90%;word-break:break-all';s.textContent=errs.slice(0,2).join(' | ');d.appendChild(s);document.body.appendChild(d);}
- window.addEventListener('load',function(){setTimeout(fail,6000);});})();
+ /* Dec 2026: a save restored by Android backup could stop the game on the loading screen.
+    If the menu is not up after 25 s (or an error stopped it): report it, repair the save once (drop the half-played level and
+    one-off flags), reload; if it still fails, keep a backup copy, start a fresh save, reload; then the message. */
+ function rescue(){if(window.__booted)return;var K='kristal-td-2',st=0;try{st=+localStorage.getItem('ch-rescue')||0;}catch(e){}
+  try{if(window.AndroidApp&&AndroidApp.logEvent)AndroidApp.logEvent('boot_err',JSON.stringify({step:st,err:String(errs[0]||'hang').slice(0,95)}));}catch(e){}
+  if(st>=2||(st===1&&!errs.length)){fail();return;}
+  try{localStorage.setItem('ch-rescue',String(st+1));localStorage.removeItem('crystal-ckpt');
+   if(st===0){var d=JSON.parse(localStorage.getItem(K)||'null');if(d){['reopen','reopenL','trial','assistL'].forEach(function(k){delete d[k];});if(!Array.isArray(d.stars))d.stars=[];if(typeof d.unlocked!=='number')d.unlocked=1;localStorage.setItem(K,JSON.stringify(d));}}
+   else{var v=localStorage.getItem(K);if(v)localStorage.setItem(K+'-bak',v);localStorage.removeItem(K);}
+   location.reload();}catch(e){fail();}}
+ setTimeout(rescue,25000);
+ window.addEventListener('load',function(){setTimeout(function(){if(!window.__booted&&errs.length)rescue();},6000);});
+ window.__bootOk=function(){try{localStorage.removeItem('ch-rescue');}catch(e){}};})();
 </script>
 <script src="three.min.js"></script>
 <script src="GLTFLoader.js"></script>
@@ -1004,7 +1016,7 @@ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ================= save ================= */
 const S={stars:[],unlocked:1,sound:true,music:true,seenTut:false,hero:'mage',xp:{knight:0,mage:0},upg:{},seenEn:{},lang:null,sel:0};
-try{const d=JSON.parse(localStorage.getItem('kristal-td-2')||'null');if(d){Object.assign(S,d);S.xp=Object.assign({knight:0,mage:0},d.xp||{});}}catch(e){}
+try{const d=JSON.parse(localStorage.getItem('kristal-td-2')||'null');if(d&&typeof d==='object'){Object.assign(S,d);if(!Array.isArray(S.stars))S.stars=[];if(typeof S.unlocked!=='number'||!(S.unlocked>=1))S.unlocked=1;S.xp=Object.assign({knight:0,mage:0},d.xp||{});}}catch(e){}
 while(S.stars.length<NLEV)S.stars.push(0);if((S.gfxAuto||0)<3){S.gfxAuto=3;S.gfx='high';S.gfxCheck=1;}S.music=false;S.upg=S.upg||{};S.seenEn=S.seenEn||{};
 if(!S.lang||!LANGS[S.lang]){const nl=(navigator.language||'').toLowerCase().slice(0,2);S.lang=LANGS[nl]?nl:'en';}
 LANG=S.lang;
@@ -1990,7 +2002,7 @@ function init3D(){
   if(typeof THREE==='undefined'){$('#nogl').hidden=false;evt('no_gl',{why:'lib'});return false;}
   try{V.r=new THREE.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'});}catch(e){$('#nogl').hidden=false;evt('no_gl',{why:'ctx'});return false;}
   _v=new THREE.Vector3();_d=new THREE.Object3D();
-  if(S.gfxCheck){delete S.gfxCheck;try{const c=document.createElement('canvas').getContext('webgl'),ext=c&&c.getExtension('WEBGL_debug_renderer_info'),gpu=ext?c.getParameter(ext.UNMASKED_RENDERER_WEBGL):'';if(/Mali-(G31|G51|G52|G57|G68|T)|Adreno \(TM\) ([1-5]\d\d|6[01]\d)|PowerVR/i.test(gpu))S.gfx='med';S.gpu=gpu;save();}catch(e){}}
+  if(S.gfxCheck){delete S.gfxCheck;try{const c=document.createElement('canvas').getContext('webgl'),ext=c&&c.getExtension('WEBGL_debug_renderer_info'),gpu=ext?c.getParameter(ext.UNMASKED_RENDERER_WEBGL):'';if(/Mali-(G31|G51|G52|G57|G68|T)|Adreno \(TM\) ([1-5]\d\d|6[01]\d)|PowerVR/i.test(gpu))S.gfx='med';const mem=navigator.deviceMemory||8,cores=navigator.hardwareConcurrency||8;if(mem<=4||cores<=4)S.gfx='med';if(mem<=2||/Mali-(G31|T)|Adreno \(TM\) [1-4]\d\d/i.test(gpu))S.gfx='low';S.gpu=gpu;save();}catch(e){}}
   V.q=S.gfx||'high';V.hq=V.q!=='low';V.ultra=V.q==='high';
   V.r.setPixelRatio(Math.min(V.ultra?1.75:1.5,window.devicePixelRatio||1));
   V.r.shadowMap.enabled=false;V.r.shadowMap.type=V.ultra?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
@@ -2792,7 +2804,10 @@ function heroImg(id){return (window.HBODY&&HBODY[id])||'';}
 const REGNODES=[[[0.07,0.6395],[0.1501,0.4774],[0.2391,0.3475],[0.3454,0.2552],[0.4521,0.2992],[0.5218,0.4786],[0.6025,0.6267],[0.7074,0.6962],[0.8018,0.5677],[0.8883,0.4369]],[[0.0648,0.6441],[0.1605,0.5966],[0.2451,0.4959],[0.3239,0.3906],[0.415,0.3166],[0.5127,0.2737],[0.609,0.2784],[0.7074,0.3258],[0.7946,0.4091],[0.8844,0.4844]],[[0.0674,0.6638],[0.1696,0.6233],[0.262,0.5388],[0.346,0.4346],[0.4274,0.3293],[0.5244,0.2622],[0.6227,0.305],[0.7106,0.4034],[0.7985,0.4936],[0.8883,0.5943]],[[0.0667,0.5272],[0.1396,0.3953],[0.234,0.3281],[0.3389,0.3524],[0.4411,0.3976],[0.5212,0.5156],[0.6071,0.6302],[0.6995,0.7089],[0.8044,0.702],[0.8916,0.5955]],[[0.0628,0.6464],[0.1585,0.673],[0.2542,0.7008],[0.3486,0.6696],[0.43,0.5723],[0.5146,0.4913],[0.6064,0.4358],[0.7008,0.3964],[0.7855,0.3154],[0.8799,0.2922]],[[0.0719,0.7332],[0.1761,0.6892],[0.2477,0.555],[0.32,0.4103],[0.415,0.3177],[0.5186,0.2865],[0.6221,0.3466],[0.7074,0.4554],[0.7861,0.592],[0.8779,0.6858]],[[0.0719,0.5966],[0.1383,0.4323],[0.2295,0.3084],[0.3454,0.3084],[0.4495,0.4022],[0.5251,0.555],[0.6149,0.6927],[0.7197,0.7182],[0.8083,0.5793],[0.8929,0.4358]],[[0.0732,0.6753],[0.1624,0.5515],[0.2425,0.4057],[0.3324,0.2876],[0.4372,0.342],[0.529,0.467],[0.6162,0.5978],[0.7132,0.6985],[0.8219,0.6626],[0.9066,0.4983]],[[0.0667,0.6568],[0.1676,0.6209],[0.2666,0.5584],[0.3545,0.467],[0.4365,0.3617],[0.5309,0.2888],[0.6305,0.3015],[0.7223,0.3964],[0.7972,0.5168],[0.8844,0.6117]],[[0.0687,0.7274],[0.1611,0.6209],[0.2419,0.4983],[0.3258,0.3733],[0.4229,0.2969],[0.5277,0.3339],[0.6279,0.4022],[0.7184,0.5145],[0.7822,0.673],[0.8734,0.7471]]];
 const WORLDPINS=[[.218,.726],[.15,.481],[.203,.247],[.428,.507],[.459,.141],[.636,.298],[.698,.517],[.85,.425],[.836,.237],[.923,.145]];
 function layoutMap(box,mode){const scr=box.parentElement,W=scr.clientWidth||innerWidth,H=scr.clientHeight||innerHeight,top=mode==='world'?44:0,sc=Math.max(W/1536,(H-top)/864),h=864*sc;
-  const y=mode==='world'?top:Math.min(0,(H-h)/2);box.style.transform=`translate(${(W-1536*sc)/2}px,${y}px) scale(${sc})`;box.style.setProperty('--ks',(1/sc*Math.min(1.15,Math.max(.8,H/412))).toFixed(3));}
+  const y=mode==='world'?top:Math.min(0,(H-h)/2);box.style.transform=`translate(${(W-1536*sc)/2}px,${y}px) scale(${sc})`;box.style.setProperty('--ks',(1/sc*Math.min(1.15,Math.max(.8,H/412))).toFixed(3));
+  /* wide phones (iPhone): the painted map is cropped at the bottom/sides, so keep every land pin on screen */
+  if(mode==='world'){const ox=(W-1536*sc)/2,lim=(H-y-46)/sc,lx=(60-ox)/sc,rx=(W-60-ox)/sc;box.querySelectorAll('.wpin').forEach((b,r)=>{const p=WORLDPINS[r];if(!p)return;
+    b.style.top=Math.min(p[1]*864,lim)+'px';b.style.left=Math.max(lx,Math.min(rx,p[0]*1536))+'px';});}}
 function regionStars(r){let n=0;for(let i=r*10;i<r*10+10;i++)n+=S.stars[i]||0;return n;}
 function renderWorld(){applyModeUI();try{window.lbRenderTop&&lbRenderTop();}catch(e){}const box=$('#wPins');box.innerHTML='';document.querySelectorAll('.starTot').forEach(e=>e.textContent=modeStars());gfxLabel();
   const cur=Math.floor(Math.min(S.unlocked-1,NLEV-1)/10);
@@ -2962,9 +2977,9 @@ $('#resetBtn').addEventListener('click',()=>{sfx('ui');let m=$('#resetAsk');if(!
 $('#tipCard').addEventListener('click',()=>{clearTimeout(tipTimer);nextTip();});
 $('#upgReset').addEventListener('click',()=>{S.upl={};save();sfx('sell');renderUpg();});
 /* anonymous gameplay statistics (Firebase Analytics through the Android bridge; no-op on web) */
-function evt(name,o){try{if(window.AndroidApp&&AndroidApp.logEvent)AndroidApp.logEvent(name,JSON.stringify(o||{}));}catch(e){}}
+function evt(name,o){try{if(typeof name!=='string'||!name||name==='undefined')return;if(window.AndroidApp&&AndroidApp.logEvent)AndroidApp.logEvent(name,JSON.stringify(o||{}));}catch(e){}}
 /* player left a level before it ended (from the pause menu): where, so we can see which levels make players give up */
-function quitEvt(how){try{if(G&&!G.demo&&!G.over)evt('level_quit',{level:G.L+1,how,wave:G.wave,waves:G.waves,lives:G.lives,lives_max:G.maxLives,secs:Math.round((Date.now()-(G.t0||Date.now()))/1000),diff:S.diff||'easy'});}catch(e){}}
+function quitEvt(how){try{if(G&&!G.demo&&!G.over)evt('level_quit',{level:String(G.L+1).padStart(3,'0'),how,wave:G.wave,waves:G.waves,lives:G.lives,lives_max:G.maxLives,secs:Math.round((Date.now()-(G.t0||Date.now()))/1000),diff:S.diff||'easy'});}catch(e){}}
 function startLevel(i){
   if(!startLevel.resuming)ckClear();
   if(needMap(i)&&!startLevel.wait){startLevel.wait=1;ensureMap(i,()=>{startLevel.wait=0;startLevel(i);});return;}
@@ -2972,7 +2987,7 @@ function startLevel(i){
   for(const k in hudCache)delete hudCache[k];waveKey='';lastGold=-1;lastHeroKey='';
   buildSkills();buildTowerList();setSpeed(1);G.itemUse={};renderItemBar();refreshDailyUI();
   {const id=G.hero.type;if(HEROES[id].paid&&!heroOwned(id)&&S.trial&&S.trial[id]===1){S.trial[id]=2;save();}}
-  const lv=G.lv;G.maxProg=0;G.t0=Date.now();evt('level_start',{level:i+1,diff:S.diff||'hard',hero:G.hero.type});
+  const lv=G.lv;G.maxProg=0;G.t0=Date.now();evt('level_start',{level:String(i+1).padStart(3,'0'),diff:S.diff||'hard',hero:G.hero.type});
   banner(lv.name,`${t('levelN',i+1)} · ${wavesLabel(lv.waves)}${G.assist?' · '+t('assistOn'):''}`);
   const msgs=[];const nt=TORDER.find(k=>TOWERS[k].unlock===i&&i>0);if(nt)msgs.push([t('newDef'),tx(TOWERS[nt].name)+' — '+tx(TOWERS[nt].desc)]);
   if(lv.boss)msgs.push([t('bossLvl'),t('bossWarn')]);
@@ -2993,7 +3008,7 @@ function adviceHTML(i,losses){const lv=getLevel(i),mix=levelMix(i),sep=LANG==='a
   if(losses>=2){if(upgStars()-spentStars()>=3)out.push(t('hintUpg'));if(!G||!G.easy)out.push(t('hintEasy'));}
   if(losses>=3){out.push(t('hintShop'));if(lv.boss)out.push(t('hintBoss'));}
   return `<b>${t('hintT')}</b>${chips}<ul style="margin:6px 0 0;padding:0">${out.slice(0,losses>=2?4:2).map(x=>`<li>${x}</li>`).join('')}</ul>`;}
-function endLevel(win){try{if(G&&!G.demo){const tw={};for(const t of G.towers)tw[t.type]=(tw[t.type]||0)+1;evt('level_end',Object.assign({level:G.L+1,diff:S.diff||'hard',win:win?1:0,lives_lost:G.maxLives-G.lives,lives_max:G.maxLives,max_prog:Math.round(Math.min(1,G.maxProg||0)*100),wave:G.wave,waves:G.waves,secs:Math.round((Date.now()-(G.t0||Date.now()))/1000),hero:G.hero.type,towers:G.towers.length,items_used:Object.values(G.itemUse||{}).reduce((a,b)=>a+(+b||0),0)},Object.fromEntries(Object.entries(tw).map(([k,v])=>['t_'+k,v]))));}}catch(e){}try{TIPQ.length=0;clearTimeout(tipTimer);$('#tipCard').hidden=true;tipBusy=false;}catch(e){}
+function endLevel(win){try{if(G&&!G.demo){const tw={};for(const t of G.towers)tw[t.type]=(tw[t.type]||0)+1;evt('level_end',Object.assign({level:String(G.L+1).padStart(3,'0'),diff:S.diff||'hard',win:win?1:0,lives_lost:G.maxLives-G.lives,lives_max:G.maxLives,max_prog:Math.round(Math.min(1,G.maxProg||0)*100),wave:G.wave,waves:G.waves,secs:Math.round((Date.now()-(G.t0||Date.now()))/1000),hero:G.hero.type,towers:G.towers.length,items_used:Object.values(G.itemUse||{}).reduce((a,b)=>a+(+b||0),0)},Object.fromEntries(Object.entries(tw).map(([k,v])=>['t_'+k,v]))));}}catch(e){}try{TIPQ.length=0;clearTimeout(tipTimer);$('#tipCard').hidden=true;tipBusy=false;}catch(e){}
   if(!G||G.demo)return;
   ckClear();
   const trialHero=HEROES[G.hero.type].paid&&!heroOwned(G.hero.type)&&S.trial&&S.trial[G.hero.type]===2;endTrial();
@@ -3008,13 +3023,13 @@ function endLevel(win){try{if(G&&!G.demo){const tw={};for(const t of G.towers)tw
   $('#endStars').innerHTML=[0,1,2].map(j=>`<svg class="${j<stars?'on':''}" viewBox="0 0 24 24"><path d="${STAR}"/></svg>`).join('');
   $('#endSub').textContent=win?(last?t('winAllSub'):stars<3?t('win12'):t('win3')):t('loseSub',G.wave,G.waves);
   $('#endStats').innerHTML=`<div class="chip"><span>${t('kills')}</span><b>${G.kills}</b></div><div class="chip"><span>${t('livesL')}</span><b>${G.lives}/${G.maxLives}</b></div><div class="chip"><span>${tx(HEROES[G.hero.type].name)}</span><b>${t('heroLv',G.hero.lvl)}</b></div>`;
-  let gemGain=0;if(win&&!G.easy){S.hard=S.hard||{};const firstHard=!S.hard[G.L];S.hard[G.L]=1;save();}if(win){gemGain=(newStars+(G.lv.boss&&prevStars===0?5:0))*(G.easy?1:2);if(gemGain){gemInit();S.gems+=gemGain;S.lgem=S.lgem||{};S.lgem[G.L]=(S.lgem[G.L]||0)+gemGain;save();}}
+  let gemGain=0;if(win&&!G.easy){S.hard=S.hard||{};const firstHard=!S.hard[G.L];G.fh=firstHard;S.hard[G.L]=1;save();}if(win){gemGain=(newStars+(G.lv.boss&&prevStars===0?5:0))*(G.easy?1:2);if(gemGain){gemInit();S.gems+=gemGain;S.lgem=S.lgem||{};S.lgem[G.L]=(S.lgem[G.L]||0)+gemGain;save();}}
   if(win)$('#endStats').innerHTML=`<div class="chip rew"><span>★</span><b>+${newStars}</b></div><div class="chip rew"><span>💎</span><b>+${gemGain}</b></div>`+$('#endStats').innerHTML;
   if(win&&window.lbOnWin){const lr=lbOnWin();if(lr)$('#endStats').innerHTML+=`<div class="chip rew lbchip"><span>🏆</span><b>${lr.pts.toLocaleString()} ${t('lbPts')}</b>${lr.best?`<i>${t('lbBest')}</i>`:''}</div>`;}
   try{window.lbReview&&lbReview(G.L,stars,win);}catch(e){}
   $('#nextBtn').hidden=!win;$('#endLevelsBtn').hidden=win;
-  const xb=$('#xpAdBtn'),xg=Math.round(G.xpEarned||0);xb.hidden=!(APP&&win&&xg>0);xb.disabled=false;
-  if(!xb.hidden){xb.innerHTML=t('xpBtn',xg)+adBadge();xb.onclick=()=>{xb.disabled=true;watchAd('xp',ok=>{if(ok){S.xp[G.hero.type]=(S.xp[G.hero.type]||0)+xg;save();xb.textContent=t('xpDone');sfx('level');}else xb.disabled=false;});};}
+  const xb=$('#xpAdBtn'),gk=(G.easy?'e':'h')+G.L;S.adL=S.adL||{};xb.hidden=!(APP&&win&&!S.adL[gk]&&(G.easy?prevStars===0:!!G.fh));xb.disabled=false;
+  if(!xb.hidden){S.adL[gk]=1;save();xb.innerHTML=t('adGems',10)+adBadge();xb.onclick=()=>{xb.disabled=true;watchAd('gems',ok=>{if(ok){addGems(10,false);xb.textContent='+10 💎';sfx('level');}else xb.disabled=false;});};}
   const eh=$('#endHint');eh.hidden=true;const nh=win?HORDER.find(id=>HEROES[id].unlock>0&&HEROES[id].unlock>=before&&HEROES[id].unlock<S.unlocked):null;
   if(trialHero&&!nh){eh.innerHTML=`<b>👑 ${t('trialBuy',tx(HEROES[G.hero.type].name))}</b>`;eh.hidden=false;}
   if(nh){eh.innerHTML=`<b>🎉 ${t('newHero')}</b><br>${tx(HEROES[nh].name)} — ${tx(HEROES[nh].desc)}`;eh.hidden=false;}
@@ -3081,7 +3096,7 @@ const adBadge=()=>STORE.adFree?'':`<span class="ad-badge"><svg viewBox="0 0 24 2
 function appCall(fn,dflt){try{return APP?fn():dflt;}catch(e){return dflt;}}
 function renderStoreBtns(){
   const rb=$('#removeAdsBtn'),pb=$('#privacyBtn');
-  rb.hidden=!APP||STORE.adFree;if(!rb.hidden)rb.textContent=t('removeAds')+(STORE.price?' · '+STORE.price:'');
+  rb.hidden=true;if(!rb.hidden)rb.textContent=t('removeAds')+(STORE.price?' · '+STORE.price:'');
   pb.hidden=!appCall(()=>APP.privacyRequired(),false);
 }
 function audioHold(on){try{if(!AU.ctx)return;(on||!audioOn())?AU.ctx.suspend():AU.ctx.resume();}catch(e){}}
@@ -3106,7 +3121,7 @@ function renderShop(){gemInit();updGems();if(APP){try{STORE.prices=JSON.parse(ap
   if(HORDER.some(id=>HEROES[id].paid&&!heroOwned(id))){const c=document.createElement('div');c.className='shop-card hero pack';c.innerHTML=`<span class="ic">👑</span><b>${t('heroPack')}</b><span class="d">${t('heroPackD')}</span><button class="money">${(STORE.prices||{})[PACK_SKU]||'149 kr'}</button>`;c.querySelector('.money').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.buy(PACK_SKU));});hb.appendChild(c);}
   const gb=$('#shopGems');gb.innerHTML='';const left=adGemsLeft();
   const ad=document.createElement('div');ad.className='shop-card';ad.innerHTML=`<span class="ic">🎬</span><b>${t('adGems',AD_GEMS)}</b><span class="d">${left?t('adGemsLeft',left):t('adGemsNone')}</span><button>${t('adGems',AD_GEMS)}</button>`;
-  const ab=ad.querySelector('button');ab.disabled=!left||!APP;ab.addEventListener('click',()=>{if(!adGemsLeft())return;ab.disabled=true;watchAd('gems',ok=>{if(ok){S.adN=(S.adN||0)+1;addGems(AD_GEMS,false);sfx('coin');}renderShop();});});gb.appendChild(ad);
+  ad.hidden=true;const ab=ad.querySelector('button');ab.disabled=!left||!APP;ab.addEventListener('click',()=>{if(!adGemsLeft())return;ab.disabled=true;watchAd('gems',ok=>{if(ok){S.adN=(S.adN||0)+1;addGems(AD_GEMS,false);sfx('coin');}renderShop();});});gb.appendChild(ad);
   if(APP)for(const pk of GEMPACKS){const pr=(STORE.prices||{})[pk.id]||'';const c=document.createElement('div');c.className='shop-card';
     c.innerHTML=`<span class="ic">${pk.ic}</span><b>${t('gemPack',pk.n)}</b><span class="d"></span><button class="money">${pr||t('buyN')}</button>`;
     c.querySelector('button').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.buy(pk.id));});gb.appendChild(c);}
@@ -3141,7 +3156,7 @@ function watchAd(tag,cb){
   if(!appCall(()=>{APP.rewarded(tag);return true;},false)){adShowing=false;audioHold(false);delete rewardCbs[tag];cb(false);}
 }
 window.__onRewarded=function(tag,ok){adShowing=false;audioHold(false);const cb=rewardCbs[tag];delete rewardCbs[tag];if(!ok&&tag!=='sos')showHint(t('adFail')),setTimeout(()=>showHint(null),2500);if(cb)cb(!!ok);};
-function maybeInterstitial(){
+function maybeInterstitial(){return; /* removed (Dec 2026): no ads between levels */
   if(!APP||STORE.adFree||!G||G.demo)return;
   S.ends=(S.ends||0)+1;save();
   if(G.L<2||S.ends%2!==0)return;
@@ -3185,7 +3200,7 @@ function perfWatch(now){if(!G||G.demo||G.paused||document.hidden){PW.t0=0;return
   /* quality never drops by itself: the player chooses it in the graphics setting.
      Only if the phone is really struggling (under 20 fps) the drawing resolution is lowered a little for this
      session, so a weak graphics chip is not overloaded until Android reports "app not responding". */
-  if(fps<20&&V.ready){const pr=V.r.getPixelRatio();if(pr>1.01){V.r.setPixelRatio(Math.max(1,pr-.25));V.r.setSize(W,H,false);}}}
+  if(fps<20&&V.ready){const pr=V.r.getPixelRatio();if(pr>1.01){V.r.setPixelRatio(Math.max(1,pr-.25));V.r.setSize(W,H,false);}else if(fps<15&&S.gfx!=='low'){V.slowN=(V.slowN||0)+1;if(V.slowN>=3){S.gfx=S.gfx==='high'?'med':'low';save();V.slowN=0;evt('gfx_down',{to:S.gfx,fps:Math.round(fps)});}}}}
 const FPS={on:false,n:0,t0:0,v:0,min:99,taps:[]};
 function fpsTick(now){if(!FPS.on)return;FPS.n++;if(!FPS.t0)FPS.t0=now;if(now-FPS.t0>=1000){FPS.v=Math.round(FPS.n*1000/(now-FPS.t0));if(G&&!G.demo&&!G.paused)FPS.min=Math.min(FPS.min,FPS.v);FPS.n=0;FPS.t0=now;const el=$('#fpsBox');if(el)el.textContent=`${FPS.v} fps · min ${FPS.min} · ${V.q} · fx ${G?G.parts.length:0}`;}}
 let LOWSKIP=0;
@@ -3240,7 +3255,7 @@ function ckRestore(ck){try{ensureAudio();if((ck.diff==='hard')!==(S.diff==='hard
       for(const [type,c,r,lvl,mode,inv] of ck.towers){if(!TOWERS[type]||G.tmap[r*COLS+c])continue;const tw=addTower(type,c,r,lvl);tw.mode=mode;tw.invested=inv||tw.invested;}
       G.soldiers=[];for(const q of (ck.sq||[])){const [kind,hx,hy,hp,sq,ang]=q;if(SQB[kind])G.soldiers.push(sqMake(kind,hx,hy,ang||0,sq,hp));}G.sqN=Math.max(0,...(ck.sq||[]).map(q=>q[4]||0));
       renderItemBar();ckSave();banner(t('resumed',ck.wave+1),'');}catch(e){}},100);}
-window.__booted=true;setTimeout(function(){try{ckAsk();}catch(e){}},900);setTimeout(function(){try{if(!window.__ckAsk&&dailyReady()&&!$('#menu').hidden&&S.seenDaily0!==dayKey()){S.seenDaily0=dayKey();openDaily();}}catch(e){}},1600);(function(){var b=document.getElementById('boot');if(b){b.style.transition='opacity .35s';b.style.opacity='0';setTimeout(function(){b.remove();},400);}})();
+window.__booted=true;try{__bootOk();}catch(e){}setTimeout(function(){try{ckAsk();}catch(e){}},900);setTimeout(function(){try{if(!window.__ckAsk&&dailyReady()&&!$('#menu').hidden&&S.seenDaily0!==dayKey()){S.seenDaily0=dayKey();openDaily();}}catch(e){}},1600);(function(){var b=document.getElementById('boot');if(b){b.style.transition='opacity .35s';b.style.opacity='0';setTimeout(function(){b.remove();},400);}})();
 </script>
 
 <script src="heroes2.js"></script>

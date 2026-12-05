@@ -95,22 +95,24 @@ A classic offline TD game you can play anywhere. Can you protect the crystal?
 - **Price:** Free. **In-app purchases:** yes (see below)
 - **App Privacy ("nutrition label"):**
   - Data used to track you: Device ID (advertising identifier) – only if the player allows tracking – used by Google AdMob for third-party advertising
-  - Data linked/not linked: Product interaction, Advertising data, Crash/performance data (from the Google Mobile Ads SDK) – not linked to identity, used for Third-Party Advertising and Analytics
-  - No account, no contact info, no location, no purchases history stored by us
+  - Data not linked to you: Usage Data → Product Interaction, Advertising Data; Diagnostics → Crash Data, Performance Data (Firebase Analytics + Google Mobile Ads) – used for Analytics, Third-Party Advertising
+  - Data linked to you: Identifiers → User ID (anonymous Firebase sign-in id) and User Content → Gameplay Content (preset player name, country flag, stars, points) – used only for App Functionality (world ranking)
+  - No account, no contact info, no precise or coarse location, no purchase history stored by us
 - **Copyright:** © 2026 Crystalhold Games
-- **Review notes:** "The game is fully playable offline without an account. In-app purchases: gem packs (consumable), single heroes, an all-heroes pack and Remove Ads (non-consumable). Restore Purchases is in the Shop, below the gem packs."
+- **Review notes:** "The game is fully playable offline without an account. In-app purchases: gem packs (consumable), single heroes and an all-heroes pack (non-consumable). Restore Purchases is in the Shop, below the gem packs. Rewarded video ads (Google AdMob) are optional: the player taps \"Watch an ad: +10 gems\" after a first win. The world ranking uses an anonymous Firebase sign-in and a preset random player name; players can hide their name with one tap."
 
 ## In-app purchases to create (same ids as Google Play)
 
 | Product ID | Type | Name | Suggested price tier |
 |---|---|---|---|
-| remove_ads | Non-Consumable | Remove Ads | 3.99 USD |
 | gems_s | Consumable | 100 Gems | 0.99 USD |
 | gems_m | Consumable | 300 Gems | 2.99 USD |
 | gems_l | Consumable | 700 Gems | 5.99 USD |
 | gems_xl | Consumable | 1600 Gems | 11.99 USD |
 | hero_archer, hero_ice, hero_fire, hero_thunder, hero_laser, hero_dragon, hero_wolfm, hero_hoop, hero_goal | Non-Consumable | Hero: <name> | 3.99 USD each |
 | heroes_pack | Non-Consumable | All Heroes Pack | 14.99 USD |
+
+`remove_ads` was removed from the game in v1.8.0 – do not create it on iOS. `hero_archer`, `hero_ice`, `hero_fire` are the "unlock now" purchases for the three progress-unlocked heroes; the other six are the paid heroes.
 
 (Match the tiers to the Google Play prices before saving.)
 

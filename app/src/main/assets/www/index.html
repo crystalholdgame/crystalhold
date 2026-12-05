@@ -286,6 +286,9 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .shop-card .d{font-size:11.5px;color:var(--dim);line-height:1.35;min-height:2.7em}.shop-card .own{position:absolute;top:6px;inset-inline-end:8px;font-weight:900;font-size:12px;color:#c8ffd8;background:#1f6a3a;border-radius:999px;padding:1px 8px}
 .shop-card button{margin-top:4px;min-width:110px;height:38px;border-radius:12px;border:0;font-weight:900;font-size:15px;background:linear-gradient(180deg,#7ff0ff,#2aa8c4);color:#06252c}
 .shop-card button.money{background:linear-gradient(180deg,#ffdc8f,#e39a34);color:#3a2205}.shop-card button:disabled{filter:grayscale(1) brightness(.7)}
+.shop-card.hi{border-color:#ffd98a;box-shadow:0 0 0 3px rgba(255,217,138,.55),0 0 22px #ffd98acc;animation:shopHi .9s ease-in-out infinite alternate}@keyframes shopHi{to{box-shadow:0 0 0 6px rgba(255,217,138,.2),0 0 32px #ffd98a}}
+.shop-tip{position:sticky;top:4px;z-index:6;max-width:520px;width:100%;box-sizing:border-box;text-align:center;font-weight:900;font-size:14px;line-height:1.4;color:#3a2205;background:linear-gradient(180deg,#ffe9a8,#e8b04a);border-radius:12px;padding:7px 12px;box-shadow:0 3px 0 #7d4610}
+.btn.ghost.buy{border-color:#7ff0ff;box-shadow:0 3px 0 #120d08,0 0 0 1px rgba(127,240,255,.35) inset}
 .item-bar{display:flex;gap:6px;flex:none;margin-inline-start:10px}
 .item-btn{position:relative;width:46px;height:46px;border-radius:12px;border:1.5px solid #6fd8e8;background:radial-gradient(circle at 40% 30%,#24545e,#0e2328 75%);font-size:23px;display:grid;place-items:center;padding:0;color:#fff}
 .item-btn .n{position:absolute;bottom:-6px;inset-inline-end:-6px;min-width:18px;height:18px;border-radius:9px;background:#e9b44c;color:#2a1a05;font-size:11px;font-weight:900;display:grid;place-items:center;padding:0 4px}
@@ -597,6 +600,7 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
   <section class="screen scroll" id="shopScr" hidden>
     <div class="scr-head"><button class="icon-btn wood back" id="shopBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><h2 data-t="shop"></h2><b class="gem-n big">💎 <span class="gemCount">0</span></b></div>
     <p class="upg-hint" data-t="shopHint"></p>
+    <div class="shop-tip" id="shopTip" hidden></div>
     <div class="shop-grid" id="shopItems"></div>
     <div class="sec-label" data-t="heroesT"></div>
     <div class="shop-grid" id="shopHeroes"></div>
@@ -623,7 +627,7 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
     <p id="endSub"></p>
     <div class="end-stats" id="endStats"></div>
     <div class="end-hint" id="endHint" hidden></div>
-    <div class="end-btns"><button class="btn ghost" id="assistBtn" hidden></button><button class="btn ghost ad" id="retryAdBtn" hidden></button><button class="btn ghost ad" id="starAdBtn" hidden></button><button class="btn ghost ad" id="xpAdBtn" hidden></button><button class="btn" id="nextBtn" data-t="next"></button><button class="btn ghost" id="retryBtn" data-t="retry"></button><button class="btn ghost" id="endLevelsBtn" data-t="levelsMenu"></button></div>
+    <div class="end-btns"><button class="btn ghost buy" id="lifeBtn" hidden></button><button class="btn ghost buy" id="squadBtn" hidden></button><button class="btn ghost ad" id="retryAdBtn" hidden></button><button class="btn ghost ad" id="starAdBtn" hidden></button><button class="btn ghost ad" id="xpAdBtn" hidden></button><button class="btn" id="nextBtn" data-t="next"></button><button class="btn ghost" id="retryBtn" data-t="retry"></button><button class="btn ghost" id="endLevelsBtn" data-t="levelsMenu"></button></div>
   </section>
 </div>
 
@@ -753,7 +757,17 @@ const STR={
   gemPack:['{0} جوهرة','{0} gems','{0} edelsteiner'],gemsGot:['+{0} 💎','+{0} 💎','+{0} 💎'],notEnoughGems:['جواهر غير كافية','Not enough gems','Ikke nok edelsteiner'],
   itemLimit:['استعملتها مرتين في هذه المرحلة','Used twice this level','Brukt to ganger på dette brettet'],tapMeteor:['اضغط على الخريطة لإسقاط النيزك','Tap the map to drop the meteor','Trykk på kartet for å slippe meteoren'],
   recItems:['💎 مرحلة صعبة: أدوات المتجر قد تساعدك هنا','💎 Hard level: shop tools can help here','💎 Vanskelig brett: verktøy fra butikken kan hjelpe'],shieldOn:['درع الكريستال!','Crystal shield!','Krystallskjold!'],
-  assistBtn:['محاولة أسهل (وحوش أضعف 25% و+5 أرواح، نجمتان كحد أقصى)','Easier try (25% weaker monsters, +5 lives, max 2 stars)','Enklere forsøk (25 % svakere monstre, +5 liv, maks 2 stjerner)'],
+  retryLives:['❤️ +5 أرواح وأعد المحاولة','❤️ +5 lives & retry','❤️ +5 liv og prøv igjen'],
+  retrySquad:['⚔️ كتيبة النخبة وأعد المحاولة','⚔️ Elite Squad & retry','⚔️ Elitetropp og prøv igjen'],
+  shopNeed:['جواهرك لا تكفي. اشحن جواهر من الأسفل ثم اشترِ الأداة','Not enough gems. Get gems below, then buy the item','Ikke nok edelsteiner. Hent edelsteiner nedenfor, og kjøp varen'],
+  sqGiftT:['🎁 هدية من الملك!','🎁 A gift from the king!','🎁 En gave fra kongen!'],
+  sqGiftD:['المرحلة ١٠ فيها زعيم قوي! أعطيناك 90 💎 لتشتري كتيبة النخبة: فارسان ورامِيا نشاب يحرسون الطريق بدلًا عنك.','Level 10 has a tough boss! Here are 90 💎 to buy the Elite Squad: 2 knights and 2 crossbowmen who guard the road for you.','Brett 10 har en tøff boss! Her er 90 💎 til å kjøpe Elitetroppen: 2 riddere og 2 armbrøstskyttere som vokter veien for deg.'],
+  sqGiftGo:['إلى المتجر','To the shop','Til butikken'],sqGiftLater:['لاحقًا','Later','Senere'],
+  shopTipSq:['👆 اشترِ كتيبة النخبة بـ 90 💎','👆 Buy the Elite Squad for 90 💎','👆 Kjøp Elitetroppen for 90 💎'],
+  sqBoughtT:['✅ ممتاز!','✅ Great!','✅ Flott!'],sqBoughtD:['الآن ندخل المرحلة ١٠، وسأريك كيف تضع الكتيبة على الطريق.','Now let\'s enter level 10 and I will show you how to place the squad on the road.','Nå går vi inn i brett 10, så viser jeg deg hvordan du plasserer troppen på veien.'],sqBoughtGo:['ابدأ المرحلة ١٠','Start level 10','Start brett 10'],
+  cSqPick:['<b>⚔️ كتيبة النخبة</b>اضغط على أيقونة الكتيبة هنا لتجهيزها.','<b>⚔️ Elite Squad</b>Tap the squad icon here to ready it.','<b>⚔️ Elitetropp</b>Trykk på tropp-ikonet her for å gjøre den klar.'],
+  cSqRoad:['الآن اضغط على الطريق حيث تريد وضع الكتيبة. ستحرسه حتى يسقط جنودها.','Now tap the road where you want the squad. It guards that spot until its soldiers fall.','Trykk nå på veien der du vil ha troppen. Den vokter stedet til soldatene faller.'],
+  cSqWave:['الكتيبة في مكانها! اضغط «ابدأ الموجة». الزعيم قادم.','The squad is in place! Tap “Start wave”. The boss is coming.','Troppen står klar! Trykk «Start bølge». Bossen kommer.'],
   assistOn:['وضع المساعدة','Assist mode','Hjelpemodus'],
   title1:['حُرّاس','Crystalhold','Crystalhold'],title2:['الكريستال','Tower Defense','Tårnforsvar'],
   reviveT:['القلعة على وشك السقوط!','The castle is about to fall!','Slottet er i ferd med å falle!'],
@@ -2994,6 +3008,7 @@ function evt(name,o){try{if(typeof name!=='string'||!name||name==='undefined')re
 /* player left a level before it ended (from the pause menu): where, so we can see which levels make players give up */
 function quitEvt(how){try{if(G&&!G.demo&&!G.over)evt('level_quit',{level:String(G.L+1).padStart(3,'0'),how,wave:G.wave,waves:G.waves,lives:G.lives,lives_max:G.maxLives,secs:Math.round((Date.now()-(G.t0||Date.now()))/1000),diff:S.diff||'easy'});}catch(e){}}
 function startLevel(i){
+  if(i===9&&!startLevel.resuming&&sqLesson(i))return;
   if(!startLevel.resuming)ckClear();
   if(needMap(i)&&!startLevel.wait){startLevel.wait=1;ensureMap(i,()=>{startLevel.wait=0;startLevel(i);});return;}
   newGame(i,false);closeSheets();showScreen(null);
@@ -3006,7 +3021,7 @@ function startLevel(i){
   if(lv.boss)msgs.push([t('bossLvl'),t('bossWarn')]);
   lv.mods.forEach(m=>msgs.push([tx(MODS[m].name),tx(MODS[m].desc)]));
   msgs.forEach(([a,b],k)=>setTimeout(()=>{if(G&&G.L===i&&!G.demo&&G.wave===0)banner(a,b);},2500*(k+1)));
-  if(i<6&&window.coachStart)coachStart();
+  if((i<6||i===9)&&window.coachStart)coachStart();
   showHint(i===0&&!S.seenTut?t('tutBuild'):null);
   if(i<10){S.seenTw=S.seenTw||{};TORDER.filter(k=>TOWERS[k].unlock<=i&&!S.seenTw[k]).forEach((k,n)=>{S.seenTw[k]=1;setTimeout(()=>{if(G&&G.L===i&&!G.demo)tipTower(k);},1800+n*300);});save();}
 }
@@ -3047,12 +3062,42 @@ function endLevel(win){try{if(G&&!G.demo){const tw={};for(const t of G.towers)tw
   if(trialHero&&!nh){eh.innerHTML=`<b>👑 ${t('trialBuy',tx(HEROES[G.hero.type].name))}</b>`;eh.hidden=false;}
   if(nh){eh.innerHTML=`<b>🎉 ${t('newHero')}</b><br>${tx(HEROES[nh].name)} — ${tx(HEROES[nh].desc)}`;eh.hidden=false;}
   else if(!win&&losses>=1){eh.innerHTML=adviceHTML(G.L,losses);eh.hidden=false;}
-  const asb=$('#assistBtn');asb.hidden=!(!win&&losses>=2);if(!asb.hidden){const L=G.L;asb.textContent=t('assistBtn');asb.onclick=()=>{S.assistL=L;startLevel(L);};}
+  endCtx={L:G.L,show:!win&&losses>=2};endBuyBtns();
   const rab=$('#retryAdBtn');rab.hidden=!(APP&&!win&&losses>=3);rab.disabled=false;
-  if(!rab.hidden){const L=G.L,bg=bonusGold(L);rab.innerHTML=t('retryGold',bg)+adBadge();rab.onclick=()=>{rab.disabled=true;watchAd('gold',ok=>{if(!ok){rab.disabled=false;return;}startLevel(L);const go=()=>{if(G&&G.L===L){G.gold+=bg;banner(t('goldN',bg),'');}else setTimeout(go,200);};go();});};}
+  if(!rab.hidden){const L=G.L,bg=bonusGold(L);rab.innerHTML=t('retryGold',bg)+adBadge();rab.onclick=()=>{rab.disabled=true;watchAd('gold',ok=>{if(!ok){rab.disabled=false;return;}const old=G;startLevel(L);const go=()=>{if(G&&G!==old&&G.L===L){G.gold+=bg;banner(t('goldN',bg),'');}else setTimeout(go,200);};go();});};}
   const sbn=$('#starAdBtn');sbn.hidden=!(APP&&win&&newStars>0);sbn.disabled=false;
   if(!sbn.hidden){sbn.innerHTML=t('starBtn',newStars)+adBadge();sbn.onclick=()=>{sbn.disabled=true;watchAd('stars',ok=>{if(ok){S.bonusStars=(S.bonusStars||0)+newStars;save();sbn.textContent=t('starDone');sfx('level');}else sbn.disabled=false;});};}
   showScreen('endScr');
+}
+/* level 10 (first boss): one-time gift of 90 gems, the player buys the Elite Squad himself in the shop, then the coach shows how to place it */
+function sqLesson(i){gemInit();if(S.sqGift||S.sqSkip||(S.inv.squad||0)>0)return false;
+  S.sqGift=1;S.sqTut=1;addGems(90,false);sfx('level');
+  const m=popup('sqGiftPop',`<h3>${t('sqGiftT')}</h3><p style="margin:0;font-size:14px;font-weight:700;line-height:1.5;max-width:42ch">${t('sqGiftD')}</p><div class="pbtns"><button class="btn" data-a="shop">🛒 ${t('sqGiftGo')}</button><button class="btn ghost" data-a="later">${t('sqGiftLater')}</button></div>`);
+  m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;m.hidden=true;sfx('ui');
+    if(a.dataset.a==='shop'){shopFrom='levels';shopHi='squad';renderShop();showScreen('shopScr');}
+    else{S.sqTut=0;S.sqSkip=1;save();startLevel(i);}};
+  return true;}
+function sqBought(){
+  const m=popup('sqBoughtPop',`<h3>${t('sqBoughtT')}</h3><p style="margin:0;font-size:14px;font-weight:700;line-height:1.5;max-width:42ch">${t('sqBoughtD')}</p><div class="pbtns"><button class="btn" data-a="go">⚔️ ${t('sqBoughtGo')}</button></div>`);
+  m.onclick=e=>{if(!e.target.closest('[data-a]'))return;m.hidden=true;sfx('ui');startLevel(9);};}
+/* defeat screen: buy a helper with gems and retry at once (replaces the old free "easier try") */
+let endCtx={L:0,show:false},shopHi=null;
+function endBuyBtns(){
+  const lb=$('#lifeBtn'),sb=$('#squadBtn');if(!lb||!sb)return;gemInit();
+  const on=endCtx.show;
+  const lab=(id,key)=>{const it=ITEMS.find(x=>x.id===id),own=S.inv[id]||0;return t(key)+' · '+(own?'×'+own:'💎 '+it.cost+((S.gems||0)<it.cost?' 🛒':''));};
+  lb.hidden=!on;sb.hidden=!(on&&(endCtx.L>=9||(S.inv.squad||0)>0));
+  if(!lb.hidden){lb.textContent=lab('lives','retryLives');lb.onclick=()=>buyRetry('lives');}
+  if(!sb.hidden){sb.textContent=lab('squad','retrySquad');sb.onclick=()=>buyRetry('squad');}
+}
+function buyRetry(id){
+  gemInit();const it=ITEMS.find(x=>x.id===id),L=endCtx.L;
+  if(!(S.inv[id]>0)){
+    if((S.gems||0)<it.cost){sfx('ui');shopFrom='endScr';shopHi=id;renderShop();showScreen('shopScr');return;}
+    S.gems-=it.cost;S.inv[id]=(S.inv[id]||0)+1;save();updGems();sfx('coin');
+  }
+  const old=G;startLevel(L);
+  let n=0;const go=()=>{if(G&&G!==old&&G.L===L&&!G.demo){useItem(id);}else if(n++<50)setTimeout(go,200);};go();
 }
 function setSpeed(s){if(G)G.speed=s;$('#speed1').classList.toggle('on',s===1);$('#speed2').classList.toggle('on',s===2);}
 function gfxLabel(){const b=$('#gfxBtn');if(b)b.textContent=t('gfxQ',t('gfx_'+S.gfx));const w=$('#gfxW');if(w)w.textContent='⚙️ '+t('gfxQ',t('gfx_'+S.gfx));}
@@ -3071,7 +3116,7 @@ try{$('#upgIco').src=TICON.archer3;}catch(e){}
 $('#upgBtn').addEventListener('click',()=>{ensureAudio();sfx('ui');upgFrom='menu';renderUpg();showScreen('upgScr');});
 $('#pauseUpg').addEventListener('click',()=>{sfx('ui');upgFrom='pauseScr';renderUpg();showScreen('upgScr');});
 $('#shopBtn').addEventListener('click',()=>{ensureAudio();sfx('ui');shopFrom='menu';renderShop();showScreen('shopScr');});
-$('#shopBack').addEventListener('click',()=>{sfx('ui');if(shopFrom==='levels'){renderLevels();}if(shopFrom==='worldScr'){openWorld();return;}showScreen(shopFrom||'menu');});
+$('#shopBack').addEventListener('click',()=>{sfx('ui');shopHi=null;if(shopFrom==='endScr')endBuyBtns();if(shopFrom==='levels'){renderLevels();}if(shopFrom==='worldScr'){openWorld();return;}showScreen(shopFrom||'menu');});
 let shopFrom='menu';
 $('#upgBack').addEventListener('click',()=>{sfx('ui');if(upgFrom==='pauseScr'&&G&&!G.demo){const ob=G.bn;newBn();}showScreen(upgFrom);});
 $('#levelsBack').addEventListener('click',()=>{sfx('ui');openWorld();});
@@ -3125,7 +3170,10 @@ const itemGold=()=>300+(G?Math.min(60,G.L)*10:0);
 function renderShop(){gemInit();updGems();if(APP){try{STORE.prices=JSON.parse(appCall(()=>APP.prices(),'{}')||'{}');}catch(e){}}const box=$('#shopItems');box.innerHTML='';
   for(const it of ITEMS){const c=document.createElement('div');c.className='shop-card';const own=S.inv[it.id]||0;
     c.innerHTML=`${own?`<span class="own">×${own}</span>`:''}<span class="ic">${window.ITICON&&ITICON[it.id]?`<img alt="" src="${ITICON[it.id]}">`:it.ic}</span><b>${t('it_'+it.id)}</b><span class="d">${t('it_'+it.id+'D')}</span><button>💎 ${it.cost}</button>`;
+    if(shopHi===it.id)c.classList.add('hi');
     const b=c.querySelector('button');b.disabled=(S.gems||0)<it.cost;b.addEventListener('click',()=>buyItem(it.id));box.appendChild(c);}
+  {const tp=$('#shopTip'),hi=ITEMS.find(x=>x.id===shopHi);if(tp){tp.hidden=!hi;if(hi){tp.textContent=(S.gems||0)<hi.cost?t('shopNeed'):(hi.id==='squad'&&S.sqTut?t('shopTipSq'):'👆 '+t('it_'+hi.id)+' · 💎 '+hi.cost);}}
+   const h=box.querySelector('.hi');if(h)setTimeout(()=>{try{h.scrollIntoView({block:'center',inline:'center'});}catch(e){}},60);}
   const hb=$('#shopHeroes');hb.innerHTML='';S.trial=S.trial||{};
   for(const id of HORDER){const D=HEROES[id];if(!D.paid||heroOwned(id))continue;const c=document.createElement('div');c.className='shop-card hero';
     c.innerHTML=`<img class="himg" alt="" src="${heroImg(id)}"><b>${tx(D.name)}</b><span class="d">${D.skills.map(k=>tx(k.name)).join(' · ')}</span>${!S.trial[id]?`<button class="trial">${t('trialBtn')}</button>`:''}<button class="money">${heroPrice(id)}</button>`;
@@ -3141,7 +3189,9 @@ function renderShop(){gemInit();updGems();if(APP){try{STORE.prices=JSON.parse(ap
   if(window.__IOS&&APP&&APP.restore){const c=document.createElement('div');c.className='shop-card';c.innerHTML=`<span class="ic">↺</span><b>${t('restoreBuys')}</b><span class="d"></span><button>${t('restoreBuys')}</button>`;c.querySelector('button').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.restore());});gb.appendChild(c);}
 }
 function buyItem(id){gemInit();const it=ITEMS.find(x=>x.id===id);if((S.gems||0)<it.cost){showHint(t('notEnoughGems'));setTimeout(()=>showHint(null),1800);return;}
-  S.gems-=it.cost;S.inv[id]=(S.inv[id]||0)+1;save();sfx('coin');renderShop();}
+  S.gems-=it.cost;S.inv[id]=(S.inv[id]||0)+1;save();sfx('coin');
+  if(id==='squad'&&S.sqTut&&shopHi==='squad'){shopHi=null;renderShop();sqBought();return;}
+  if(shopHi===id)shopHi=null;renderShop();}
 function renderItemBar(){gemInit();const bar=$('#itemBar');if(!bar)return;bar.innerHTML='';if(!G||G.demo)return;
   for(const it of ITEMS){const own=S.inv[it.id]||0;if(!own&&!(G.itemUse&&G.itemUse[it.id]))continue;const b=document.createElement('button');b.className='item-btn';b.dataset.id=it.id;
     const used=(G.itemUse&&G.itemUse[it.id])||0;b.classList.toggle('used',(it.id==='squad'?sqAlive()+4>SQ_MAX:used>=ITEM_MAX)||!own);b.classList.toggle('on',G.targeting===it.id&&(it.id==='meteor'||it.id==='squad'));

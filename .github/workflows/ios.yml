@@ -30,7 +30,9 @@ jobs:
           set -o pipefail
           xcodebuild -project Crystalhold.xcodeproj -scheme Crystalhold -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 60
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > /tmp/xb.log 2>&1 \
+            || { grep -E "error:" /tmp/xb.log | sort -u | head -40; tail -n 30 /tmp/xb.log; exit 1; }
+          tail -n 5 /tmp/xb.log
 
       - name: Run the game in a simulator and take screenshots
         working-directory: ios
@@ -115,7 +117,9 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath build/Crystalhold.xcarchive \
             DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Automatic CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID \
-            archive | tail -n 40
+            archive > build/archive.log 2>&1 \
+            || { grep -E "error:" build/archive.log | sort -u | head -40; tail -n 40 build/archive.log; exit 1; }
+          tail -n 15 build/archive.log
           # Archive is unsigned; drop vendor signatures on embedded frameworks so export re-signs them all.
           for f in build/Crystalhold.xcarchive/Products/Applications/*.app/Frameworks/*.framework; do [ -d "$f" ] && codesign --remove-signature "$f" || true; done
           cat > build/export.plist <<PL

@@ -43,7 +43,10 @@ final class LeaderboardBridge {
 
     /// Country for the ranking flag (the device's region setting; iOS no longer exposes the carrier country).
     static var country: String {
-        let c = (Locale.current.region?.identifier ?? "").uppercased()
+        var code = ""
+        if #available(iOS 16, *) { code = Locale.current.region?.identifier ?? "" }
+        else { code = Locale.current.regionCode ?? "" }
+        let c = code.uppercased()
         return c.count == 2 ? c : ""
     }
 

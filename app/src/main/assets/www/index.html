@@ -288,6 +288,13 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .shop-card button.money{background:linear-gradient(180deg,#ffdc8f,#e39a34);color:#3a2205}.shop-card button:disabled{filter:grayscale(1) brightness(.7)}
 .shop-card.hi{border-color:#ffd98a;box-shadow:0 0 0 3px rgba(255,217,138,.55),0 0 22px #ffd98acc;animation:shopHi .9s ease-in-out infinite alternate}@keyframes shopHi{to{box-shadow:0 0 0 6px rgba(255,217,138,.2),0 0 32px #ffd98a}}
 .shop-tip{position:sticky;top:4px;z-index:6;max-width:520px;width:100%;box-sizing:border-box;text-align:center;font-weight:900;font-size:14px;line-height:1.4;color:#3a2205;background:linear-gradient(180deg,#ffe9a8,#e8b04a);border-radius:12px;padding:7px 12px;box-shadow:0 3px 0 #7d4610}
+.fxfly{position:fixed;inset:0;z-index:5000;pointer-events:none;direction:ltr;overflow:hidden}
+.flyi{position:absolute;line-height:1;will-change:transform,opacity;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.flyi.coin{width:1em;height:1em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6bd,#ffcf4a 46%,#c98a14);box-shadow:inset 0 0 0 .1em #8a5a0a}
+.fxwallet{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 12px);z-index:5001;display:flex;gap:8px;pointer-events:none;direction:ltr}
+.fw{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:linear-gradient(180deg,#4a3826,#26190f);border:1.5px solid #ffd98a;color:#fff3c8;font-weight:900;font-size:16px;font-variant-numeric:tabular-nums;box-shadow:0 3px 10px rgba(0,0,0,.5);opacity:0;transform:translateY(-10px) scale(.9);transition:opacity .2s,transform .2s}
+.fw.on{opacity:1;transform:none}.fw.bump{transform:scale(1.18)}.fw.fw-star{color:#ffe36a}
+.stat.gold.gbump{animation:gbump .25s ease-out}@keyframes gbump{50%{transform:scale(1.18);filter:brightness(1.3)}}
 .btn.ghost.buy{border-color:#7ff0ff;box-shadow:0 3px 0 #120d08,0 0 0 1px rgba(127,240,255,.35) inset}
 .item-bar{display:flex;gap:6px;flex:none;margin-inline-start:10px}
 .item-btn{position:relative;width:46px;height:46px;border-radius:12px;border:1.5px solid #6fd8e8;background:radial-gradient(circle at 40% 30%,#24545e,#0e2328 75%);font-size:23px;display:grid;place-items:center;padding:0;color:#fff}
@@ -1517,7 +1524,7 @@ function hurt(e,amt,kind,o={}){
 }
 function kill(e,byHero){
   e.dead=true;G.kills++;
-  if(!G.demo){G.gold+=e.gold;addText(e.x,e.y,'+'+e.gold,'#ffd36a',.24,e.r*2.4+.2);const h=G.hero;if(h&&!h.dead)h.xpGain+=e.gold*(byHero?1.5:1);sfx('coin',e.x);}
+  if(!G.demo){G.gold+=e.gold;addText(e.x,e.y,'+'+e.gold,'#ffd36a',.24,e.r*2.4+.2);coinFx(e.x,e.y,e.r*2.2+.2);const h=G.hero;if(h&&!h.dead)h.xpGain+=e.gold*(byHero?1.5:1);sfx('coin',e.x);}
   const blood=e.type==='slime'||e.type==='blob'?'#7fd14a':e.type==='bat'||e.type==='dragon'?'#3a2a3a':'#7a1a14';
   debris(e.x,e.y,blood,ENEMIES[e.type].boss?18:6,2.2,e.fly?.8:.35);smokeFx(e.x,e.y,ENEMIES[e.type].boss?8:2,.18,false,e.fly?.8:.2);
   if(ENEMIES[e.type].boss){shakeIt(.6);G.decals.push({x:e.x,y:e.y,r:1.2,life:10});}
@@ -1922,7 +1929,7 @@ function update(dt){
   if(G.flag)G.flag.t-=dt;
   G.enemies=G.enemies.filter(e=>!e.dead);
   if(!G.demo&&!G.over){
-    if(G.queue.length===0&&G.enemies.length===0&&G.cleared<G.wave){G.cleared=G.wave;if(G.wave<G.waves){G.autoT=G.time+10;const b=Math.round((12+3*G.wave)*goldK(G.L)*(hasMod('scarce')?.75:1));G.gold+=b;banner(t('waveCleared'),t('goldN',b));}}
+    if(G.queue.length===0&&G.enemies.length===0&&G.cleared<G.wave){G.cleared=G.wave;if(G.wave<G.waves){G.autoT=G.time+10;const b=Math.round((12+3*G.wave)*goldK(G.L)*(hasMod('scarce')?.75:1));G.gold+=b;banner(t('waveCleared'),t('goldN',b));coinBurst(7);}}
     if(G.wave>=G.waves&&G.queue.length===0&&G.enemies.length===0){G.over=true;const g0=G;setTimeout(()=>{if(G===g0)endLevel(true);},900);}
   }
 }
@@ -2928,10 +2935,10 @@ function openDaily(){const D=dailyState(),ready=dailyReady(),wk=D.n-(D.n%7);
     ${ready?`<div class="pprize"><small>${t('dailyDay',D.n%7+1)}</small><b>${dailyPrize(D.n)}</b></div>`:`<p class="pneed">${clockBad?t('dailyClock'):t('dailyGot')+' '+t('dailyNext',fmtLeft())}</p>`}
     <div class="pbtns">${ready?`<button class="btn" data-a="claim">${t('dailyClaim')}</button>`:''}<button class="btn ghost" data-a="close">${t('closeB')}</button></div>`);
   m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a&&e.target!==m)return;const act=a?a.dataset.a:'close';
-    if(act==='claim'){if(!dailyReady())return;const n=D.n;giveDaily(n);D.n=n+1;D.last=dayKey();D.ts=Date.now();save();sfx('upgrade');updGems();try{renderItemBar();}catch(_){}
+    if(act==='claim'){if(!dailyReady())return;const n=D.n;giveDaily(n);D.n=n+1;D.last=dayKey();D.ts=Date.now();save();sfx('upgrade');updGems();{const dg=DAILY[n%7].g;if(dg)rewardFly('gem',dg,m.querySelector('.pprize b'),S.gems||0,{delay:150});}try{renderItemBar();}catch(_){}
       const box=m.querySelector('.pbox');box.querySelector('.pbtns').innerHTML=(APP&&!STORE.adFree?`<button class="btn" data-a="double">▶ ${t('dailyDouble')}</button>`:'')+`<button class="btn ghost" data-a="close">${t('closeB')}</button>`;
       box.querySelector('.pprize small').textContent=t('dailyGot');box.dataset.n=n;refreshDailyUI();return;}
-    if(act==='double'){const n=+m.querySelector('.pbox').dataset.n;a.disabled=true;watchAd('daily',ok=>{if(ok){giveDaily(n);save();sfx('upgrade');updGems();try{renderItemBar();}catch(_){}a.textContent='×2 ✓';}else a.disabled=false;});return;}
+    if(act==='double'){const n=+m.querySelector('.pbox').dataset.n;a.disabled=true;watchAd('daily',ok=>{if(ok){giveDaily(n);save();sfx('upgrade');updGems();{const dg=DAILY[n%7].g;if(dg)rewardFly('gem',dg,a,S.gems||0,{delay:100});}try{renderItemBar();}catch(_){}a.textContent='×2 ✓';}else a.disabled=false;});return;}
     m.hidden=true;if(dailyPausedGame){dailyPausedGame=false;if(G&&!G.over)G.paused=false;}refreshDailyUI();};}
 function refreshDailyUI(){try{renderChest();}catch(_){}const b=$('#dailyHud');if(b)b.hidden=!(G&&!G.demo&&dailyReady());}
 function openChest(){const n=S.chest||0,[need,kind,val]=CHESTS[n];if(totalStars()<need)return;S.trial=S.trial||{};let txt;
@@ -2941,7 +2948,8 @@ function openChest(){const n=S.chest||0,[need,kind,val]=CHESTS[n];if(totalStars(
   else{S.legend=1;txt='👑 '+t('legendT');}
   S.chest=n+1;save();updGems();sfx('level');
   let m=$('#chestFx');if(!m){m=document.createElement('div');m.id='chestFx';document.body.appendChild(m);}
-  m.innerHTML=`<div class="cfx"><i class="rays"></i><img alt="" src="${(window.UPICON&&UPICON.kingdom0)||''}"><b>${txt}</b><small>${t('tipClose')}</small></div>`;m.hidden=false;m.className='';void m.offsetWidth;m.className='go';m.onclick=()=>{m.hidden=true;};renderChest();}
+  m.innerHTML=`<div class="cfx"><i class="rays"></i><img alt="" src="${(window.UPICON&&UPICON.kingdom0)||''}"><b>${txt}</b><small>${t('tipClose')}</small></div>`;m.hidden=false;m.className='';void m.offsetWidth;m.className='go';m.onclick=()=>{m.hidden=true;};renderChest();
+  const cg=kind==='gems'?val:(kind==='trial'&&/^\+75/.test(txt)?75:0);if(cg)rewardFly('gem',cg,m.querySelector('img'),S.gems||0,{delay:700,dur:1000});}
 function placeRP(){const L=$('#levels');L.classList.remove('swap');const P=$('#lvlInfo').getBoundingClientRect(),Hc=$('#rHero').getBoundingClientRect(),W=L.clientWidth;
   const nodes=[...document.querySelectorAll('#rNodes .rnode')].map(n=>n.getBoundingClientRect());
   const hit=(r,x0,x1,y0,y1)=>nodes.filter(n=>n.right>x0&&n.left<x1&&n.bottom>y0&&n.top<y1).length;
@@ -2956,7 +2964,7 @@ function renderInfo(){
   if(locked)return;
   $('#goBtn').addEventListener('click',()=>{ensureAudio();sfx('ui');startLevel(i);});
   const lsb=$('#lvShopBtn');if(lsb)lsb.addEventListener('click',()=>{sfx('ui');shopFrom='levels';renderShop();showScreen('shopScr');});
-  if(APP)$('#goAdBtn').addEventListener('click',()=>{ensureAudio();sfx('ui');watchAd('gold',ok=>{startLevel(i);if(ok){G.gold+=bonusGold(i);banner(t('goldN',bonusGold(i)),'');}});});
+  if(APP)$('#goAdBtn').addEventListener('click',()=>{ensureAudio();sfx('ui');watchAd('gold',ok=>{startLevel(i);if(ok){G.gold+=bonusGold(i);banner(t('goldN',bonusGold(i)),'');coinBurst(9);}});});
 }
 function drawPreview(cv,i){
   const d=Math.min(2,devicePixelRatio||1),wide=window.AUTOMAPS&&AUTOMAPS[i],w=wide?96:64,h=wide?54:92;cv.width=w*d;cv.height=h*d;const g=cv.getContext('2d');g.scale(d,d);
@@ -3057,22 +3065,25 @@ function endLevel(win){try{if(G&&!G.demo){const tw={};for(const t of G.towers)tw
   try{window.lbReview&&lbReview(G.L,stars,win);}catch(e){}
   $('#nextBtn').hidden=!win;$('#endLevelsBtn').hidden=win;
   const xb=$('#xpAdBtn'),gk=(G.easy?'e':'h')+G.L;S.adL=S.adL||{};xb.hidden=!(APP&&win&&!S.adL[gk]&&(G.easy?prevStars===0:!!G.fh));xb.disabled=false;
-  if(!xb.hidden){S.adL[gk]=1;save();xb.innerHTML=t('adGems',10)+adBadge();xb.onclick=()=>{xb.disabled=true;watchAd('gems',ok=>{if(ok){addGems(10,false);xb.textContent='+10 💎';sfx('level');}else xb.disabled=false;});};}
+  if(!xb.hidden){S.adL[gk]=1;save();xb.innerHTML=t('adGems',10)+adBadge();xb.onclick=()=>{xb.disabled=true;watchAd('gems',ok=>{if(ok){addGems(10,false);xb.textContent='+10 💎';sfx('level');rewardFly('gem',10,xb,S.gems||0,{delay:120});}else xb.disabled=false;});};}
   const eh=$('#endHint');eh.hidden=true;const nh=win?HORDER.find(id=>HEROES[id].unlock>0&&HEROES[id].unlock>=before&&HEROES[id].unlock<S.unlocked):null;
   if(trialHero&&!nh){eh.innerHTML=`<b>👑 ${t('trialBuy',tx(HEROES[G.hero.type].name))}</b>`;eh.hidden=false;}
   if(nh){eh.innerHTML=`<b>🎉 ${t('newHero')}</b><br>${tx(HEROES[nh].name)} — ${tx(HEROES[nh].desc)}`;eh.hidden=false;}
   else if(!win&&losses>=1){eh.innerHTML=adviceHTML(G.L,losses);eh.hidden=false;}
   endCtx={L:G.L,show:!win&&losses>=2};endBuyBtns();
   const rab=$('#retryAdBtn');rab.hidden=!(APP&&!win&&losses>=3);rab.disabled=false;
-  if(!rab.hidden){const L=G.L,bg=bonusGold(L);rab.innerHTML=t('retryGold',bg)+adBadge();rab.onclick=()=>{rab.disabled=true;watchAd('gold',ok=>{if(!ok){rab.disabled=false;return;}const old=G;startLevel(L);const go=()=>{if(G&&G!==old&&G.L===L){G.gold+=bg;banner(t('goldN',bg),'');}else setTimeout(go,200);};go();});};}
+  if(!rab.hidden){const L=G.L,bg=bonusGold(L);rab.innerHTML=t('retryGold',bg)+adBadge();rab.onclick=()=>{rab.disabled=true;watchAd('gold',ok=>{if(!ok){rab.disabled=false;return;}const old=G;startLevel(L);const go=()=>{if(G&&G!==old&&G.L===L){G.gold+=bg;banner(t('goldN',bg),'');coinBurst(9);}else setTimeout(go,200);};go();});};}
   const sbn=$('#starAdBtn');sbn.hidden=!(APP&&win&&newStars>0);sbn.disabled=false;
   if(!sbn.hidden){sbn.innerHTML=t('starBtn',newStars)+adBadge();sbn.onclick=()=>{sbn.disabled=true;watchAd('stars',ok=>{if(ok){S.bonusStars=(S.bonusStars||0)+newStars;save();sbn.textContent=t('starDone');sfx('level');}else sbn.disabled=false;});};}
   showScreen('endScr');
+  if(win){const gg=gemGain,ns=newStars;setTimeout(()=>{if($('#endScr').hidden)return;const ch=[...document.querySelectorAll('#endStats .chip.rew')];
+    if(gg>0&&ch[1])rewardFly('gem',gg,ch[1],S.gems||0);if(ns>0&&ch[0])rewardFly('star',ns,ch[0],totalStars(),{delay:350});},650);}
 }
 /* level 10 (first boss): one-time gift of 90 gems, the player buys the Elite Squad himself in the shop, then the coach shows how to place it */
 function sqLesson(i){gemInit();if(S.sqGift||S.sqSkip||(S.inv.squad||0)>0)return false;
   S.sqGift=1;S.sqTut=1;addGems(90,false);sfx('level');
   const m=popup('sqGiftPop',`<h3>${t('sqGiftT')}</h3><p style="margin:0;font-size:14px;font-weight:700;line-height:1.5;max-width:42ch">${t('sqGiftD')}</p><div class="pbtns"><button class="btn" data-a="shop">🛒 ${t('sqGiftGo')}</button><button class="btn ghost" data-a="later">${t('sqGiftLater')}</button></div>`);
+  rewardFly('gem',90,m.querySelector('h3'),S.gems||0,{delay:450,dur:1000});
   m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;m.hidden=true;sfx('ui');
     if(a.dataset.a==='shop'){shopFrom='levels';shopHi='squad';renderShop();showScreen('shopScr');}
     else{S.sqTut=0;S.sqSkip=1;save();startLevel(i);}};
@@ -3158,6 +3169,42 @@ function renderStoreBtns(){
   pb.hidden=!appCall(()=>APP.privacyRequired(),false);
 }
 function audioHold(on){try{if(!AU.ctx)return;(on||!audioOn())?AU.ctx.suspend():AU.ctx.resume();}catch(e){}}
+/* reward fly-in: icons burst out of a point and fly into a counter (gems and stars into a corner wallet, gold into the HUD) */
+const FX={n:0,last:0};
+function fxLayer(){let l=document.getElementById('fxFly');if(!l){l=document.createElement('div');l.id='fxFly';l.className='fxfly';document.body.appendChild(l);}return l;}
+function fxPoint(from){if(from&&from.getBoundingClientRect){const r=from.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};}return from||{x:innerWidth/2,y:innerHeight/2};}
+function flyIcons(from,to,ico,n,o){o=o||{};const l=fxLayer(),tr=to&&to.getBoundingClientRect?to.getBoundingClientRect():null,src=fxPoint(from);
+  if(!tr||!l||!l.isConnected){if(o.onEnd)o.onEnd();return;}
+  const tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;let landed=0;
+  for(let i=0;i<n;i++){
+    const e=document.createElement('span');e.className='flyi'+(o.cls?' '+o.cls:'');if(ico)e.textContent=ico;e.style.left=src.x+'px';e.style.top=src.y+'px';e.style.fontSize=(o.size||26)+'px';l.appendChild(e);
+    const fin=()=>{e.remove();landed++;if(o.onLand)o.onLand(landed,n);if(landed===n&&o.onEnd)o.onEnd();};
+    if(!e.animate){fin();continue;}
+    const a=Math.random()*Math.PI*2,r=(o.spread||56)*(.45+Math.random()*.55),bx=Math.cos(a)*r,by=Math.sin(a)*r-14,dx=tx-src.x,dy=ty-src.y;
+    const an=e.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},
+      {transform:`translate(calc(-50% + ${bx}px),calc(-50% + ${by}px)) scale(1.15)`,opacity:1,offset:.3},
+      {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.6)`,opacity:.95}],
+      {duration:o.dur||900,delay:(o.delay||0)+i*(o.gap||60),easing:'cubic-bezier(.45,.05,.3,1)',fill:'both'});
+    an.onfinish=fin;an.oncancel=fin;}
+}
+function fxWallet(){let w=document.getElementById('fxWallet');if(!w){w=document.createElement('div');w.id='fxWallet';w.className='fxwallet';document.body.appendChild(w);}return w;}
+function walletPill(kind){const w=fxWallet();let p=w.querySelector('.fw-'+kind);if(!p){p=document.createElement('div');p.className='fw fw-'+kind;p.innerHTML=(kind==='gem'?'💎':'★')+'<b></b>';if(kind==='gem')w.appendChild(p);else w.insertBefore(p,w.firstChild);}return p;}
+function bumpEl(el,cls){if(!el)return;cls=cls||'bump';el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),260);}
+/* kind 'gem' | 'star'; gain = amount just earned; end = the new total shown in the wallet when everything has landed */
+function rewardFly(kind,gain,from,end,o){o=o||{};if(!(gain>0))return;
+  const p=walletPill(kind),b=p.querySelector('b'),start=Math.max(0,end-gain),cnt=Math.min(kind==='gem'?10:5,gain);
+  clearTimeout(p._t);b.textContent=start;p.classList.add('on');
+  setTimeout(()=>flyIcons(from,p,kind==='gem'?'💎':'⭐',cnt,{size:kind==='gem'?26:24,dur:o.dur||850,gap:55,
+    onLand:k=>{b.textContent=start+Math.round(gain*k/cnt);bumpEl(p);try{sfx('coin');}catch(e){}},
+    onEnd:()=>{b.textContent=end;p._t=setTimeout(()=>p.classList.remove('on'),1100);}}),o.delay||0);
+}
+function coinFx(x,y,h){if(!G||G.demo||document.hidden)return;const now=performance.now();
+  if(FX.n>=(V.hq?6:3)||now-FX.last<110)return;const tg=$('#gold')&&$('#gold').parentNode,st=$('#stage');if(!tg||!st)return;
+  let q;try{q=proj(x,h||.5,y);}catch(e){return;}if(!q||q[2]>1||!isFinite(q[0]))return;
+  const sr=st.getBoundingClientRect();FX.last=now;FX.n++;
+  flyIcons({x:sr.left+q[0],y:sr.top+q[1]},tg,'',1,{cls:'coin',size:15,spread:16,dur:640,onEnd:()=>{FX.n=Math.max(0,FX.n-1);bumpEl(tg,'gbump');}});}
+function coinBurst(n){if(!G||G.demo)return;const tg=$('#gold')&&$('#gold').parentNode,st=$('#stage');if(!tg||!st)return;const sr=st.getBoundingClientRect();
+  flyIcons({x:sr.left+sr.width/2,y:sr.top+sr.height*.45},tg,'',n||7,{cls:'coin',size:18,spread:70,dur:800,gap:45,onLand:()=>{try{sfx('coin');}catch(e){}},onEnd:()=>bumpEl(tg,'gbump')});}
 /* ===== shop: gems, tools, rewarded ads, gem packs ===== */
 const ITEMS=[{id:'lives',ic:'❤️',cost:20},{id:'gold',ic:'💰',cost:20},{id:'freeze',ic:'❄️',cost:25},{id:'meteor',ic:'☄️',cost:25},{id:'shield',ic:'🛡️',cost:30},{id:'squad',ic:'⚔️',cost:90}];
 const AD_GEMS=5,AD_GEMS_DAY=5,ITEM_MAX=2,GEMPACKS=[{id:'gems_s',n:100,ic:'💎'},{id:'gems_m',n:300,ic:'💎💎'},{id:'gems_l',n:700,ic:'💎💎💎'},{id:'gems_xl',n:1600,ic:'👑💎'}];
@@ -3204,7 +3251,7 @@ function useItem(id){if(!G||G.demo||G.over||G.paused)return;gemInit();G.itemUse=
   if(id==='squad'){G.targeting='squad';closeSheets();showHint(t('tapSquad'));sfx('ui');renderItemBar();return;}
   consumeItem(id);
   if(id==='lives'){G.lives+=5;const c=castlePos();ringFx(c.x,c.y,'#ff8aa0',.2,1.6,.6,.1);burst(c.x,c.y,'#ff8aa0',18,3,.12,.6,.8);sfx('level');banner(t('it_lives'),'');}
-  if(id==='gold'){const g=itemGold();G.gold+=g;sfx('coin');banner('+'+g+' 🪙','');}
+  if(id==='gold'){const g=itemGold();G.gold+=g;sfx('coin');banner('+'+g+' 🪙','');coinBurst(9);}
   if(id==='freeze'){for(const e of G.enemies)if(!e.dead){e.frozenT=Math.max(e.frozenT,5);iceShards(e.x,e.y,4,.35);}shakeIt(.25);sfx('freeze');banner(t('it_freeze'),'');}
   if(id==='shield'){G.shieldT=15;const c=castlePos();ringFx(c.x,c.y,'#9fe6ff',.3,2.2,.8,.14);sfx('cry',c.x);banner(t('shieldOn'),'');}
 }

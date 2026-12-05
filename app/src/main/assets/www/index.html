@@ -43,7 +43,20 @@
 #upgScr .ufoot{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:900px}#upgScr .ufoot .upg-hint{font-size:11.5px;color:var(--dim);max-width:52ch;text-align:start}#upgScr .ufoot .btn{min-width:0;font-size:13px;padding:6px 12px}
 @media (max-width:760px){.ut{width:42px;height:42px}.ucol .uh{width:36px}.ucard{flex-basis:160px}}
 .tchips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}.tchips span{font-weight:900;font-size:13px;padding:3px 9px;border-radius:10px;background:var(--c);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-@media (orientation:landscape) and (max-height:520px){#endScr{gap:6px}#endScr .end-hint{font-size:12.5px;line-height:1.4;padding:8px 12px;max-height:36vh;overflow:auto}#endScr .scr-title{font-size:30px}#endScr #endSub{font-size:13px;margin:0}}
+@media (orientation:landscape) and (max-height:520px){#endScr{gap:6px}#endScr .end-hint{font-size:12.5px;line-height:1.4;padding:8px 12px;max-height:36vh;overflow:auto}#endScr .scr-title{font-size:30px}#endScr #endSub{font-size:13px;margin:0}
+ /* Short landscape phones: info on the left, buttons on the right, so the hint box is never squeezed into a thin strip. */
+ #endScr{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,290px);column-gap:18px;row-gap:4px;padding-block:8px;align-content:center;align-content:safe center;align-items:center;justify-items:center}
+ #endScr>*{grid-column:1;min-height:0;flex-shrink:0}
+ #endScr .end-btns{grid-column:2;grid-row:1/span 6;width:100%;gap:7px}
+ #endScr .end-btns .btn{width:100%;min-width:0;font-size:17px;line-height:1.15;padding:7px 12px;box-shadow:inset 0 1px 0 #fff3c8,0 4px 0 #7d4610,0 8px 16px rgba(0,0,0,.45)}
+ #endScr .scr-title{font-size:26px;line-height:1.1}
+ #endScr .end-stars svg{width:30px;height:30px}#endScr .end-stars svg:nth-child(2){width:38px;height:38px}
+ #endScr #endSub{max-width:none;font-size:12px;line-height:1.3}
+ #endScr .end-stats{gap:6px}#endScr .end-stats .chip{padding:3px 9px;font-size:12px}
+ #endScr .end-hint{max-height:none;overflow:visible;font-size:12px;line-height:1.3;padding:6px 10px}
+ #endScr .end-hint b{font-size:13px}#endScr .end-hint .tchips{margin:3px 0;gap:4px}#endScr .end-hint .tchips span{font-size:11px;padding:2px 7px}
+ #endScr .end-hint li{margin-inline-start:16px}
+}
 
 /* leaderboard */
 #menu.lbmode .mleft{max-width:480px;align-items:stretch;gap:5px;text-align:start}

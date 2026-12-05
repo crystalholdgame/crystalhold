@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>API_KEY</key>
+	<string>AIzaSyAqwhhqc0pzcT_vKn7UazoUz8Tj3hBvYXM</string>
+	<key>GCM_SENDER_ID</key>
+	<string>499584413806</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.crystalhold.td</string>
+	<key>PROJECT_ID</key>
+	<string>crystalhold</string>
+	<key>STORAGE_BUCKET</key>
+	<string>crystalhold.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<true/>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<true/>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true/>
+	<key>IS_GCM_ENABLED</key>
+	<true/>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true/>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:499584413806:ios:b27090dfccf2e3e827367f</string>
+</dict>
+</plist>

@@ -11,6 +11,9 @@ packages:
   GoogleUserMessagingPlatform:
     url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git
     majorVersion: 3.0.0
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk.git
+    from: 11.0.0
 targets:
   Crystalhold:
     type: application
@@ -33,8 +36,17 @@ targets:
         CODE_SIGN_STYLE: Automatic
         ENABLE_BITCODE: NO
         OTHER_LDFLAGS: ["-ObjC"]
-        ADMOB_APP_ID: ca-app-pub-3940256099942544~1458002511
+        CODE_SIGN_ENTITLEMENTS: Crystalhold/Crystalhold.entitlements
+        ADMOB_APP_ID: ca-app-pub-4109864973183823~1754476812
     dependencies:
       - package: GoogleMobileAds
       - package: GoogleUserMessagingPlatform
         product: GoogleUserMessagingPlatform
+      - package: Firebase
+        product: FirebaseCore
+      - package: Firebase
+        product: FirebaseAuth
+      - package: Firebase
+        product: FirebaseAppCheck
+      - package: Firebase
+        product: FirebaseAnalytics

@@ -11,6 +11,7 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
     private var web: WKWebView!
     private(set) var ads: AdsManager!
     private(set) var store: StoreManager!
+    private var lb: LeaderboardBridge!
     private var loaded = false
 
     override func viewDidLoad() {
@@ -38,6 +39,7 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
         if #available(iOS 16.4, *) { web.isInspectable = false }
         view.addSubview(web)
 
+        lb = LeaderboardBridge(js: { [weak self] in self?.js($0) })
         store = StoreManager(js: { [weak self] in self?.js($0) })
         ads = AdsManager(host: self, js: { [weak self] in self?.js($0) }, adFree: { [weak self] in self?.store.adFree ?? false })
 
@@ -77,6 +79,7 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
     /// Pushes the store state the game reads synchronously (prices, owned items, pending gems).
     func pushState() {
         js("window.__iosSet&&__iosSet(\(store.stateJSON(privacy: ads.privacyRequired)))")
+        js("window.__iosSet&&__iosSet({country:'\(LeaderboardBridge.country)'})")
     }
 
     // MARK: navigation
@@ -120,6 +123,9 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
         case "restore": store.restore()
         case "tookGems": store.tookGems((a as? NSNumber)?.intValue ?? 0)
         case "privacyOptions": ads.showPrivacyOptions()
+        case "lbTokens": lb.tokens((a as? String) ?? "")
+        case "log":
+            if let o = a as? [String: Any] { lb.log((o["n"] as? String) ?? "", json: (o["j"] as? String) ?? "") }
         case "review":
             if let scene = view.window?.windowScene { SKStoreReviewController.requestReview(in: scene) }
         case "haptic":
@@ -134,7 +140,7 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
     /// Values the game reads synchronously are cached here and refreshed by the app with __iosSet.
     static let bridgeJS = """
     (function(){
-      var S={adFree:false,price:'',prices:'{}',owned:'[]',gems:0,privacy:false};
+      var S={country:'',adFree:false,price:'',prices:'{}',owned:'[]',gems:0,privacy:false};
       function post(m,a){try{window.webkit.messageHandlers.app.postMessage({m:m,a:(a===undefined?null:a)});}catch(e){}}
       window.__IOS=true;
       window.__iosSet=function(o){for(var k in o)S[k]=o[k];};
@@ -151,7 +157,9 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
         takeGems:function(){var n=S.gems|0;if(n>0){S.gems=0;post('tookGems',n);}return n;},
         privacyRequired:function(){return !!S.privacy;},
         privacyOptions:function(){post('privacyOptions');},
-        logEvent:function(n,j){},
+        logEvent:function(n,j){post('log',{n:String(n),j:String(j||'')});},
+        lbTokens:function(id){post('lbTokens',String(id));},
+        country:function(){return S.country||'';},
         restore:function(){post('restore');},
         requestReview:function(){post('review');}
       };

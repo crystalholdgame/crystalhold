@@ -1,9 +1,14 @@
 import Foundation
 
-/// Ad unit ids for the iOS app. The values below are Google's public TEST ids;
-/// replace them with the real iOS ad units from AdMob before the App Store release.
+/// Ad unit ids for the iOS app (AdMob app ca-app-pub-4109864973183823~1754476812).
+/// Debug builds use Google's public TEST ids so developer taps never count as invalid traffic.
 enum Config {
+    #if DEBUG
     static let rewardedUnit = "ca-app-pub-3940256099942544/1712485313"
+    #else
+    static let rewardedUnit = "ca-app-pub-4109864973183823/4046819420"
+    #endif
+    /// Not used since 1.8.0 (no ads between levels); kept on the test id.
     static let interstitialUnit = "ca-app-pub-3940256099942544/4411468910"
 
     /// Same product ids as on Google Play, created again in App Store Connect.

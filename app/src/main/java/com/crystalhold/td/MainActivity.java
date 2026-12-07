@@ -46,7 +46,7 @@ public class MainActivity extends ComponentActivity {
        by itself: 1st time clear the web cache and reload, 2nd time also wipe the page's stored data, 3rd time the
        same without restoring the progress copy. After that it leaves the page alone. Slow phones are not touched:
        as long as steps keep arriving, nothing happens. */
-    private static final long BOOT_STALL_MS = 40_000, BOOT_TICK_MS = 5_000, BOOT_MAX_MS = 240_000;
+    private static final long BOOT_STALL_MS = 60_000, BOOT_TICK_MS = 5_000, BOOT_MAX_MS = 300_000;
     private volatile boolean booted;
     private volatile long lastProgress;
     private volatile int bootStepSeen;

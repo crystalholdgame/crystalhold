@@ -646,7 +646,9 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
 
 <script>
 /* startup guard: if the game fails to start, show a clear message with a retry button instead of a blank menu */
-(function(){var errs=[];window.addEventListener('error',function(e){errs.push(String(e.message||e));});
+(function(){var errs=[],K='kristal-td-2';window.addEventListener('error',function(e){errs.push(String(e.message||e));});
+ /* start-up steps 1..6, told to the app (so it can tell a slow phone from a stuck one) and kept for the error report */
+ window.__step=0;window.__bs=function(n){window.__step=n;try{if(window.AndroidApp&&AndroidApp.bootStep)AndroidApp.bootStep(n);}catch(e){}};__bs(1);
  function fail(){if(window.__booted)return;var l=(navigator.language||'').toLowerCase(),ar=l.indexOf('ar')===0,no=/^(nb|no|nn)/.test(l);
   var d=document.createElement('div');d.id='bootFail';d.style.cssText='position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#15100b;color:#f3e6c8;font:700 16px system-ui,sans-serif;text-align:center';
   d.innerHTML='<div style="font-size:40px">💎</div><div>'+(ar?'تعذّر تشغيل اللعبة. حدّث Android System WebView وChrome من Google Play ثم أعد المحاولة.':no?'Spillet kunne ikke starte. Oppdater Android System WebView og Chrome i Google Play, og prøv igjen.':'The game could not start. Update Android System WebView and Chrome from Google Play, then try again.')+'</div>';
@@ -655,22 +657,35 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
  /* Dec 2026: a save restored by Android backup could stop the game on the loading screen.
     If the menu is not up after 25 s (or an error stopped it): report it, repair the save once (drop the half-played level and
     one-off flags), reload; if it still fails, keep a backup copy, start a fresh save, reload; then the message. */
- function rescue(){if(window.__booted)return;var K='kristal-td-2',st=0;try{st=+localStorage.getItem('ch-rescue')||0;}catch(e){}
-  try{if(window.AndroidApp&&AndroidApp.logEvent)AndroidApp.logEvent('boot_err',JSON.stringify({step:st,err:String(errs[0]||'hang').slice(0,95)}));}catch(e){}
-  if(st>=2||(st===1&&!errs.length)){fail();return;}
-  try{localStorage.setItem('ch-rescue',String(st+1));localStorage.removeItem('crystal-ckpt');
+ /* repair(0): drop the half-played level and one-off flags. repair(1): keep a backup copy of the save, start a fresh one
+    (and drop the app's progress copy so it is not restored again). */
+ function repair(st){try{localStorage.removeItem('crystal-ckpt');
    if(st===0){var d=JSON.parse(localStorage.getItem(K)||'null');if(d){['reopen','reopenL','trial','assistL'].forEach(function(k){delete d[k];});if(!Array.isArray(d.stars))d.stars=[];if(typeof d.unlocked!=='number')d.unlocked=1;localStorage.setItem(K,JSON.stringify(d));}}
-   else{var v=localStorage.getItem(K);if(v)localStorage.setItem(K+'-bak',v);localStorage.removeItem(K);}
-   location.reload();}catch(e){fail();}}
+   else{var v=localStorage.getItem(K);if(v)localStorage.setItem(K+'-bak',v);localStorage.removeItem(K);try{if(window.AndroidApp&&AndroidApp.saveCopy)AndroidApp.saveCopy('');}catch(e){}}
+   return 1;}catch(e){return 0;}}
+ function rescue(){if(window.__booted)return;var st=0;try{st=+localStorage.getItem('ch-rescue')||0;}catch(e){}
+  try{if(window.AndroidApp&&AndroidApp.logEvent)AndroidApp.logEvent('boot_err',JSON.stringify({step:st,at:window.__step|0,err:String(errs[0]||'hang').slice(0,95)}));}catch(e){}
+  if(st>=2||(st===1&&!errs.length)){fail();return;}
+  try{localStorage.setItem('ch-rescue',String(st+1));}catch(e){}
+  if(repair(st))location.reload();else fail();}
+ /* after 20 s on the loading screen the player can repair it with one tap: 1st tap soft, 2nd tap fresh save (backup kept) */
+ function repairBtn(){if(window.__booted||!document.getElementById('boot')||document.getElementById('bootFix'))return;
+  var l=(navigator.language||'').toLowerCase(),ar=l.indexOf('ar')===0,no=/^(nb|no|nn)/.test(l);
+  var x=document.createElement('button');x.id='bootFix';x.textContent=ar?'إصلاح اللعبة':no?'Reparer spillet':'Repair game';
+  x.style.cssText='margin-top:8px;padding:11px 26px;border:0;border-radius:14px;background:#e9b44c;color:#2a1300;font:800 15px system-ui,sans-serif;opacity:0;transition:opacity .5s';
+  x.onclick=function(){x.disabled=true;x.textContent='…';var n=0;try{n=+localStorage.getItem('ch-fix')||0;localStorage.setItem('ch-fix',String(n+1));}catch(e){}
+   repair(n>=1?1:0);location.reload();};
+  document.getElementById('boot').appendChild(x);setTimeout(function(){x.style.opacity='1';},30);}
+ setTimeout(repairBtn,20000);
  setTimeout(rescue,25000);
  window.addEventListener('load',function(){setTimeout(function(){if(!window.__booted&&errs.length)rescue();},6000);});
- window.__bootOk=function(){try{localStorage.removeItem('ch-rescue');}catch(e){}};})();
+ window.__bootOk=function(){try{localStorage.removeItem('ch-rescue');localStorage.removeItem('ch-fix');}catch(e){}try{__bs(6);if(window.AndroidApp&&AndroidApp.bootOk)AndroidApp.bootOk();}catch(e){}};})();
 </script>
 <script src="three.min.js"></script>
 <script src="GLTFLoader.js"></script>
 <script src="SkeletonUtils.js"></script>
-<script src="icons.js"></script><script src="bodies.js"></script><script src="vfx.js"></script><script src="lang.js"></script><script src="upicons.js"></script><script src="maps/auto.js"></script>
-<script src="models/goblin.js"></script><script src="models/viking.js"></script><script src="models/skel.js"></script><script src="models/lizard.js"></script><script src="models/wraith.js"></script><script src="models/imp.js"></script><script src="models/yeti.js"></script><script src="models/sq_knight.js"></script><script src="models/sq_xbow.js"></script><script src="models/prop_axe.js"></script><script src="models/prop_shield.js"></script><script src="models/prop_staff.js"></script><script src="models/monk.js"></script><script src="models/sorcerer.js"></script><script src="models/orc.js"></script><script src="models/knight.js"></script><script src="models/shaman.js"></script><script src="models/wolf.js"></script><script src="models/bat.js"></script><script src="models/slime.js"></script><script src="models/frog.js"></script><script src="models/drake.js"></script><script src="models/dragon.js"></script><script src="models/icewolf.js"></script><script src="models/direwolf.js"></script><script src="models/troll.js"></script><script src="models/ogre.js"></script><script src="models/hknight.js"></script><script src="models/hmage.js"></script><script src="models/harcher.js"></script><script src="models/hice.js"></script><script src="models/hfire.js"></script><script src="models/hthunder.js"></script><script src="models/hlaser.js"></script><script src="models/hdragon.js"></script><script src="models/hwolfm.js"></script><script src="models/hhoop.js"></script><script src="models/hgoal.js"></script><script src="models/prop_hammer.js"></script><script src="models/prop_wing.js"></script><script src="models/t_archer1.js"></script><script src="models/t_archer2.js"></script><script src="models/t_archer3.js"></script><script src="models/t_cannon1.js"></script><script src="models/t_cannon2.js"></script><script src="models/t_cannon3.js"></script><script src="models/t_frost1.js"></script><script src="models/t_frost2.js"></script><script src="models/t_frost3.js"></script><script src="models/t_lightning1.js"></script><script src="models/t_lightning2.js"></script><script src="models/t_lightning3.js"></script><script src="models/t_ballista1.js"></script><script src="models/t_ballista2.js"></script><script src="models/t_ballista3.js"></script><script src="models/t_mortar1.js"></script><script src="models/t_mortar2.js"></script><script src="models/t_mortar3.js"></script>
+<script src="icons.js"></script><script src="bodies.js"></script><script src="vfx.js"></script><script src="lang.js"></script><script src="upicons.js"></script><script src="maps/auto.js"></script><script>__bs(2)</script>
+<script src="models/goblin.js"></script><script src="models/viking.js"></script><script src="models/skel.js"></script><script src="models/lizard.js"></script><script src="models/wraith.js"></script><script src="models/imp.js"></script><script src="models/yeti.js"></script><script src="models/sq_knight.js"></script><script src="models/sq_xbow.js"></script><script src="models/prop_axe.js"></script><script src="models/prop_shield.js"></script><script src="models/prop_staff.js"></script><script src="models/monk.js"></script><script src="models/sorcerer.js"></script><script src="models/orc.js"></script><script src="models/knight.js"></script><script src="models/shaman.js"></script><script src="models/wolf.js"></script><script src="models/bat.js"></script><script src="models/slime.js"></script><script src="models/frog.js"></script><script src="models/drake.js"></script><script src="models/dragon.js"></script><script src="models/icewolf.js"></script><script src="models/direwolf.js"></script><script src="models/troll.js"></script><script src="models/ogre.js"></script><script src="models/hknight.js"></script><script src="models/hmage.js"></script><script src="models/harcher.js"></script><script src="models/hice.js"></script><script src="models/hfire.js"></script><script src="models/hthunder.js"></script><script src="models/hlaser.js"></script><script src="models/hdragon.js"></script><script src="models/hwolfm.js"></script><script src="models/hhoop.js"></script><script src="models/hgoal.js"></script><script src="models/prop_hammer.js"></script><script src="models/prop_wing.js"></script><script src="models/t_archer1.js"></script><script src="models/t_archer2.js"></script><script src="models/t_archer3.js"></script><script src="models/t_cannon1.js"></script><script src="models/t_cannon2.js"></script><script src="models/t_cannon3.js"></script><script src="models/t_frost1.js"></script><script src="models/t_frost2.js"></script><script src="models/t_frost3.js"></script><script src="models/t_lightning1.js"></script><script src="models/t_lightning2.js"></script><script src="models/t_lightning3.js"></script><script src="models/t_ballista1.js"></script><script src="models/t_ballista2.js"></script><script src="models/t_ballista3.js"></script><script src="models/t_mortar1.js"></script><script src="models/t_mortar2.js"></script><script src="models/t_mortar3.js"></script><script>__bs(3)</script>
 <script>
 'use strict';
 let COLS=9;const ROWS=13,NLEV=100,ENDI=100,ENDLESS_AT=0;
@@ -1057,7 +1072,22 @@ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ================= save ================= */
 const S={stars:[],unlocked:1,sound:true,music:true,seenTut:false,hero:'mage',xp:{knight:0,mage:0},upg:{},seenEn:{},lang:null,sel:0};
-try{const d=JSON.parse(localStorage.getItem('kristal-td-2')||'null');if(d&&typeof d==='object'){Object.assign(S,d);if(!Array.isArray(S.stars))S.stars=[];if(typeof S.unlocked!=='number'||!(S.unlocked>=1))S.unlocked=1;S.xp=Object.assign({knight:0,mage:0},d.xp||{});}}catch(e){}
+/* the app keeps a copy of the save outside the web storage: if the web storage was repaired or wiped, take it back (once, only if it parses) */
+try{if(!localStorage.getItem('kristal-td-2')&&window.AndroidApp&&AndroidApp.loadCopy){const c=AndroidApp.loadCopy();if(c&&c.length>2){JSON.parse(c);localStorage.setItem('kristal-td-2',c);}}}catch(e){}
+try{const d=JSON.parse(localStorage.getItem('kristal-td-2')||'null');if(d&&typeof d==='object'&&!Array.isArray(d)){Object.assign(S,d);if(!Array.isArray(S.stars))S.stars=[];if(typeof S.unlocked!=='number'||!(S.unlocked>=1))S.unlocked=1;S.xp=Object.assign({knight:0,mage:0},d.xp||{});}}catch(e){}
+/* Dec 2026: check every saved field, so a damaged or unexpected save can never stop the game from starting */
+try{const isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v),cl=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,Math.floor(v))):d;};
+  for(const k of ['upg','seenEn','seenTw','tutL','trial','inv','loss','upl','hsk','hard','lgem','adL','lb','lbCache','rv','tsk'])if(k in S&&!isO(S[k]))delete S[k];
+  if(!isO(S.xp))S.xp={knight:0,mage:0};else for(const k in S.xp)if(!Number.isFinite(+S.xp[k]))S.xp[k]=0;
+  const fixP=p=>{if(!isO(p))p={};p.stars=(Array.isArray(p.stars)?p.stars:[]).map(v=>cl(v,0,3,0));p.unlocked=cl(p.unlocked,1,NLEV+1,1);p.sel=cl(p.sel,0,NLEV,0);return p;};
+  S.stars=(Array.isArray(S.stars)?S.stars:[]).map(v=>cl(v,0,3,0));S.unlocked=cl(S.unlocked,1,NLEV+1,1);S.sel=cl(S.sel,0,NLEV,0);
+  if('prog' in S){if(!isO(S.prog))delete S.prog;else{S.prog.easy=fixP(S.prog.easy);S.prog.hard=fixP(S.prog.hard);}}
+  if('diff' in S&&S.diff!=='hard')S.diff='easy';
+  if('hero' in S&&typeof S.hero!=='string')S.hero='mage';
+  if('gems' in S)S.gems=cl(S.gems,0,1e9,0);
+  if('boots' in S)S.boots=cl(S.boots,0,1e6,0);
+}catch(e){}
+__bs(4);
 while(S.stars.length<NLEV)S.stars.push(0);if((S.gfxAuto||0)<3){S.gfxAuto=3;S.gfx='high';S.gfxCheck=1;}S.music=false;S.upg=S.upg||{};S.seenEn=S.seenEn||{};
 if(!S.lang||!LANGS[S.lang]){const nl=(navigator.language||'').toLowerCase().slice(0,2);S.lang=LANGS[nl]?nl:'en';}
 LANG=S.lang;
@@ -1073,7 +1103,8 @@ if(S.diff==='hard'&&(S.prog.easy.unlocked||1)<=HARD_AT){syncProg();S.diff='easy'
 function switchMode(d){if(S.diff===d&&S.prog)return;syncProg();S.diff=d;loadProg();viewSel=null;curRegion=null;save();applyModeUI();
   try{if(!$('#levels').hidden)renderLevels();if(!$('#worldScr').hidden)renderWorld();}catch(e){}}
 function applyModeUI(){const h=S.diff==='hard';$('#app').classList.toggle('hardMode',h);document.querySelectorAll('.modeBadge').forEach(b=>{b.innerHTML=h?t('diffHard'):t('diffEasy');b.classList.toggle('hard',h);});}
-function save(){try{syncProg();localStorage.setItem('kristal-td-2',JSON.stringify(S));}catch(e){}}
+let _mt=0;function mirrorSave(){try{if(!(window.AndroidApp&&AndroidApp.saveCopy)||_mt)return;_mt=setTimeout(()=>{_mt=0;try{if(window.__booted)AndroidApp.saveCopy(localStorage.getItem('kristal-td-2')||'');}catch(e){}},8000);}catch(e){}}
+function save(){try{syncProg();localStorage.setItem('kristal-td-2',JSON.stringify(S));}catch(e){}mirrorSave();}
 const heroLevel=xp=>Math.min(20,1+Math.floor(Math.sqrt(xp/260)));
 const upr=id=>S.upg[id]||0;
 const totalStars=()=>{try{syncProg();}catch(e){}return ['easy','hard'].reduce((a,m)=>a+S.prog[m].stars.reduce((x,y)=>x+(y||0),0),0);};
@@ -3592,7 +3623,7 @@ function updShow(){try{let b=$('#updBtn');if(!UPD){return;}
   b.querySelector('.go').textContent=t('updReady');
   const m=$('#menu');b.hidden=UPDX||!m||m.hidden||!!(G&&!G.demo&&!G.over);}catch(e){}}
 setInterval(updShow,1500);
-showScreen('menu');
+__bs(5);showScreen('menu');
 /* app opened and the menu is on screen: count of opens (1 = first time), load time, graphics level */
 try{S.boots=(S.boots||0)+1;save();evt('app_ready',{n:Math.min(S.boots,99),secs:Math.round(performance.now()/1000),gfx:V.q||'none',gl:V.ready?1:0,unlocked:S.unlocked||1});}catch(e){}
 requestAnimationFrame(frame);

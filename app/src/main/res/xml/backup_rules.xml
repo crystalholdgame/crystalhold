@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: do not back up the game's WebView profile (saves, caches, GPU shader cache).
+     A restored copy from another phone or version could stop the game on the loading screen. -->
+<full-backup-content>
+    <exclude domain="root" path="app_webview" />
+</full-backup-content>

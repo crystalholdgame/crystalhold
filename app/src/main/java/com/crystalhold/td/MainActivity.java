@@ -4,13 +4,16 @@ import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
+import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
@@ -23,6 +26,10 @@ import androidx.webkit.WebViewAssetLoader;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.analytics.FirebaseAnalytics;
 import org.json.JSONObject;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 
 /**
@@ -33,6 +40,65 @@ import java.util.Iterator;
 public class MainActivity extends ComponentActivity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + HOST + "/assets/www/index.html";
+
+    /* Start-up watchdog. The game page reports each start-up step (bootStep) and, when the menu is up, bootOk.
+       If the page makes no progress for BOOT_STALL_MS (frozen, or stuck on a damaged saved state), the app repairs it
+       by itself: 1st time clear the web cache and reload, 2nd time also wipe the page's stored data, 3rd time the
+       same without restoring the progress copy. After that it leaves the page alone. Slow phones are not touched:
+       as long as steps keep arriving, nothing happens. */
+    private static final long BOOT_STALL_MS = 40_000, BOOT_TICK_MS = 5_000, BOOT_MAX_MS = 240_000;
+    private volatile boolean booted;
+    private volatile long lastProgress;
+    private volatile int bootStepSeen;
+    private long pageStart;
+    private final Runnable bootWatch = new Runnable() {
+        @Override
+        public void run() {
+            if (booted || isFinishing() || isDestroyed() || web == null) return;
+            long now = SystemClock.elapsedRealtime();
+            /* app in the background, or a consent form / ad on top: the page is throttled, not stuck */
+            if (!hasWindowFocus()) { lastProgress = now; pageStart = Math.max(pageStart, now - BOOT_MAX_MS / 2); }
+            if (now - lastProgress > BOOT_STALL_MS || now - pageStart > BOOT_MAX_MS) recoverBoot();
+            else web.postDelayed(this, BOOT_TICK_MS);
+        }
+    };
+
+    private SharedPreferences bootPrefs() {
+        return getSharedPreferences("boot", MODE_PRIVATE);
+    }
+
+    private void armBootWatch() {
+        booted = false;
+        pageStart = lastProgress = SystemClock.elapsedRealtime();
+        bootStepSeen = 0;
+        web.removeCallbacks(bootWatch);
+        web.postDelayed(bootWatch, BOOT_TICK_MS);
+    }
+
+    private void recoverBoot() {
+        int fails = bootPrefs().getInt("fails", 0);
+        if (fails >= 3) return;
+        bootPrefs().edit().putInt("fails", fails + 1).apply();
+        try {
+            if (analytics != null) {
+                Bundle b = new Bundle();
+                b.putLong("stage", fails + 1);
+                b.putLong("step", bootStepSeen);
+                analytics.logEvent("boot_wd", b);
+            }
+        } catch (Exception ignored) { }
+        try {
+            web.stopLoading();
+            web.clearCache(true);
+            if (fails >= 1) WebStorage.getInstance().deleteAllData();
+        } catch (Exception ignored) { }
+        armBootWatch();
+        web.loadUrl(START_URL);
+    }
+
+    private File saveCopyFile() {
+        return new File(getNoBackupFilesDir(), "save.json");
+    }
 
     private WebView web;
     private AdsManager ads;
@@ -68,6 +134,11 @@ public class MainActivity extends ComponentActivity {
         s.setBuiltInZoomControls(false);
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                lastProgress = SystemClock.elapsedRealtime();
+            }
+
+            @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return loader.shouldInterceptRequest(request.getUrl());
             }
@@ -87,6 +158,7 @@ public class MainActivity extends ComponentActivity {
         setContentView(web);
         hideSystemBars();
         web.loadUrl(START_URL);
+        armBootWatch();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -215,6 +287,47 @@ public class MainActivity extends ComponentActivity {
         @JavascriptInterface
         public boolean privacyRequired() {
             return ads != null && ads.privacyOptionsRequired();
+        }
+
+        /** Start-up progress from the page (1..6). Proves the page is alive. */
+        @JavascriptInterface
+        public void bootStep(int n) {
+            bootStepSeen = n;
+            lastProgress = SystemClock.elapsedRealtime();
+        }
+
+        /** The menu is on screen: start-up worked. */
+        @JavascriptInterface
+        public void bootOk() {
+            booted = true;
+            bootPrefs().edit().putInt("fails", 0).apply();
+        }
+
+        /** A copy of the player's save, kept outside the web storage (and outside cloud backup), so a repair
+            of the page's data does not cost the progress. An empty text deletes the copy. */
+        @JavascriptInterface
+        public void saveCopy(String json) {
+            try {
+                File f = saveCopyFile();
+                if (json == null || json.length() < 2) { f.delete(); return; }
+                if (json.length() > 400_000) return;
+                File t = new File(f.getPath() + ".tmp");
+                try (FileOutputStream o = new FileOutputStream(t)) { o.write(json.getBytes(StandardCharsets.UTF_8)); }
+                if (!t.renameTo(f)) { f.delete(); t.renameTo(f); }
+            } catch (Exception ignored) { }
+        }
+
+        /** The saved copy, or "" when there is none or after three failed repairs (the copy itself may be the problem). */
+        @JavascriptInterface
+        public String loadCopy() {
+            try {
+                if (bootPrefs().getInt("fails", 0) >= 3) return "";
+                File f = saveCopyFile();
+                if (!f.exists() || f.length() > 400_000) return "";
+                byte[] b = new byte[(int) f.length()];
+                try (FileInputStream in = new FileInputStream(f)) { int n = 0, r; while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r; }
+                return new String(b, StandardCharsets.UTF_8);
+            } catch (Exception e) { return ""; }
         }
 
         /** Anonymous gameplay statistics (level results) - no personal data. */

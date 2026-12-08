@@ -86,13 +86,23 @@ function iv(n){return {integerValue:String(n|0)};}
 function sv(s){return {stringValue:String(s)};}
 function docName(uid,k){return 'projects/'+PROJ+'/databases/(default)/documents/players/'+uid+(k?'/lv/'+k:'');}
 function playerFields(L,total,k){return {n:{arrayValue:{values:L.n.slice(0,3).map(iv).concat([sv(L.n[3])])}},cc:sv(L.cc||''),total:iv(total),stars:iv(Math.min(600,totalStars())),lk:sv(k)};}
+/* Take over the record the server already keeps for this player (name, flag, best points per level), so a reset or lost
+   phone save never costs the leaderboard place. L.sv is set only when everything was read. */
+function adoptServer(T,L,f,tot){return api('/documents/players/'+T.uid+'/lv?pageSize=300',null,T,'GET').then(function(r){var lv={};
+    (r.documents||[]).forEach(function(dc){var k=String(dc.name||'').split('/').pop(),sc=+(((dc.fields||{}).s||{}).integerValue||0);if(/^[eh][0-9]{1,2}$/.test(k)&&sc>0)lv[k]=sc;});
+    var n=f.n&&f.n.arrayValue&&f.n.arrayValue.values;if(n&&n.length===4)L.n=[+((n[0]||{}).integerValue||0),+((n[1]||{}).integerValue||0),+((n[2]||{}).integerValue||0),(n[3]||{}).stringValue||'en'];
+    if(f.cc&&f.cc.stringValue!==undefined)L.cc=f.cc.stringValue;
+    for(var k in lv)if((L.best[k]|0)<lv[k])L.best[k]=lv[k];
+    for(var k2 in L.best)if((L.best[k2]|0)>(lv[k2]|0)&&L.pend.indexOf(k2)<0)L.pend.push(k2);
+    L.sv={uid:T.uid,total:tot,lv:lv};});}
 var syncing=false;
 function lbSync(){var L=st();if(L.on!==true||syncing||!lbAvail()||!navigator.onLine)return Promise.resolve();syncing=true;
   return tokens().then(function(T){if(!T)throw 0;
     var p=Promise.resolve();
-    if(!L.sv||L.sv.uid!==T.uid){p=api('/documents/players/'+T.uid,null,T,'GET').then(function(d){var f=d.fields||{};L.sv={uid:T.uid,total:+((f.total||{}).integerValue||0),lv:{}};
-        // server has data we don't know per level: start over cleanly for this uid
-        if(L.sv.total>0)return lbDeleteServer(T).then(function(){L.sv={uid:T.uid,total:0,lv:{}};});}).catch(function(e){if(e&&e.error&&e.error.code===404){L.sv={uid:T.uid,total:0,lv:{}};for(var k in L.best)if(L.pend.indexOf(k)<0)L.pend.push(k);}else throw e;});}
+    if(!L.sv||L.sv.uid!==T.uid){p=api('/documents/players/'+T.uid,null,T,'GET').then(function(d){var f=d.fields||{},tot=+((f.total||{}).integerValue||0);
+        // the server already holds this player's record (the phone's save was lost or reset): keep it, never delete it
+        if(tot>0)return adoptServer(T,L,f,tot);
+        L.sv={uid:T.uid,total:0,lv:{}};}).catch(function(e){if(e&&e.error&&e.error.code===404){L.sv={uid:T.uid,total:0,lv:{}};for(var k in L.best)if(L.pend.indexOf(k)<0)L.pend.push(k);}else throw e;});}
     return p.then(function step(){var k=L.pend[0];if(!k)return;var s=L.best[k]|0,old=L.sv.lv[k]|0;if(s<=old){L.pend.shift();save();return step();}
       var h=k[0]==='h',lv=parseInt(k.slice(1),10),total=L.sv.total-old+s;
       var body={writes:[

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older: do not back up the game's WebView profile (saves, caches, GPU shader cache).
-     A restored copy from another phone or version could stop the game on the loading screen. -->
+<!-- Android 11 and older: do not back up the game's WebView profile (caches, GPU shader cache) or the start-up counter.
+     A restored copy from another phone or version could stop the game on the loading screen.
+     The progress copy (files/save.json) IS backed up, so a reinstall or a new phone brings the progress back. -->
 <full-backup-content>
     <exclude domain="root" path="app_webview" />
+    <exclude domain="sharedpref" path="boot.xml" />
 </full-backup-content>

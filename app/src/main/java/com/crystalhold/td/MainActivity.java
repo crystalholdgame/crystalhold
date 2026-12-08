@@ -90,14 +90,27 @@ public class MainActivity extends ComponentActivity {
         try {
             web.stopLoading();
             web.clearCache(true);
-            if (fails >= 1) WebStorage.getInstance().deleteAllData();
+            // the web storage holds the player's progress: only clear it when a copy exists to restore it
+            if (fails >= 1 && hasCopy()) WebStorage.getInstance().deleteAllData();
         } catch (Exception ignored) { }
         armBootWatch();
         web.loadUrl(START_URL);
     }
 
+    /** The progress copy lives in the app's files folder: Android's cloud backup keeps it (the WebView profile is excluded),
+        so a reinstall or a new phone brings the progress back. */
     private File saveCopyFile() {
+        return new File(getFilesDir(), "save.json");
+    }
+
+    /** Copy written by 1.9.2 (outside backup); still read once, then replaced. */
+    private File legacyCopyFile() {
         return new File(getNoBackupFilesDir(), "save.json");
+    }
+
+    private boolean hasCopy() {
+        try { File f = saveCopyFile(); if (f.exists() && f.length() > 2) return true; File l = legacyCopyFile(); return l.exists() && l.length() > 2; }
+        catch (Exception e) { return false; }
     }
 
     private WebView web;
@@ -303,31 +316,38 @@ public class MainActivity extends ComponentActivity {
             bootPrefs().edit().putInt("fails", 0).apply();
         }
 
-        /** A copy of the player's save, kept outside the web storage (and outside cloud backup), so a repair
-            of the page's data does not cost the progress. An empty text deletes the copy. */
+        /** A copy of the player's save, kept outside the web storage, so a repair of the page's data (or a reinstall,
+            through Android's cloud backup) does not cost the progress. An empty text deletes the copy. */
         @JavascriptInterface
         public void saveCopy(String json) {
             try {
                 File f = saveCopyFile();
-                if (json == null || json.length() < 2) { f.delete(); return; }
+                if (json == null || json.length() < 2) { f.delete(); legacyCopyFile().delete(); return; }
                 if (json.length() > 400_000) return;
                 File t = new File(f.getPath() + ".tmp");
                 try (FileOutputStream o = new FileOutputStream(t)) { o.write(json.getBytes(StandardCharsets.UTF_8)); }
                 if (!t.renameTo(f)) { f.delete(); t.renameTo(f); }
+                legacyCopyFile().delete();
             } catch (Exception ignored) { }
         }
 
-        /** The saved copy, or "" when there is none or after three failed repairs (the copy itself may be the problem). */
+        /** The saved copy, or "" when there is none. */
         @JavascriptInterface
         public String loadCopy() {
             try {
-                if (bootPrefs().getInt("fails", 0) >= 3) return "";
                 File f = saveCopyFile();
+                if (!f.exists()) f = legacyCopyFile();
                 if (!f.exists() || f.length() > 400_000) return "";
                 byte[] b = new byte[(int) f.length()];
                 try (FileInputStream in = new FileInputStream(f)) { int n = 0, r; while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r; }
                 return new String(b, StandardCharsets.UTF_8);
             } catch (Exception e) { return ""; }
+        }
+
+        /** "Repair game", second tap: empty the WebView's cache (never the saved progress). */
+        @JavascriptInterface
+        public void clearWebCache() {
+            runOnUiThread(() -> { try { web.clearCache(true); } catch (Exception ignored) { } });
         }
 
         /** Anonymous gameplay statistics (level results) - no personal data. */

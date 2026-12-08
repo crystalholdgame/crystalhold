@@ -656,19 +656,22 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
   var s=document.createElement('div');s.style.cssText='font:400 11px monospace;opacity:.5;max-width:90%;word-break:break-all';s.textContent=errs.slice(0,2).join(' | ');d.appendChild(s);document.body.appendChild(d);}
  /* Dec 2026: a save restored by Android backup could stop the game on the loading screen.
     If the menu is not up after 25 s (or an error stopped it): report it, repair the save once (drop the half-played level and
-    one-off flags), reload; if it still fails, keep a backup copy, start a fresh save, reload; then the message. */
- /* repair(0): drop the half-played level and one-off flags. repair(1): keep a backup copy of the save, start a fresh one
-    (and drop the app's progress copy so it is not restored again). */
+    one-off flags), reload; if it still fails, also empty the web cache, reload; then the message. The progress is never deleted. */
+ /* progress score of a saved text (stars + unlocked level, both modes): a fresh save scores 2 or less */
+ window.__sc=function(raw){try{var d=JSON.parse(raw),n=0,pr=function(p){var a=0;if(p&&typeof p==='object'){if(Array.isArray(p.stars))p.stars.forEach(function(x){a+=+x||0;});a+=+p.unlocked||0;}return a;};
+   if(d&&d.prog&&typeof d.prog==='object')n=pr(d.prog.easy)+pr(d.prog.hard);else n=pr(d);return n;}catch(e){return 0;}};
+ /* repair(0): drop the half-played level and one-off flags. repair(1): the same, and also empty the app's web cache.
+    Neither ever deletes the player's progress (the loader checks and fixes every saved value, so a save can no longer stop the game). */
  function repair(st){try{localStorage.removeItem('crystal-ckpt');
-   if(st===0){var d=JSON.parse(localStorage.getItem(K)||'null');if(d){['reopen','reopenL','trial','assistL'].forEach(function(k){delete d[k];});if(!Array.isArray(d.stars))d.stars=[];if(typeof d.unlocked!=='number')d.unlocked=1;localStorage.setItem(K,JSON.stringify(d));}}
-   else{var v=localStorage.getItem(K);if(v)localStorage.setItem(K+'-bak',v);localStorage.removeItem(K);try{if(window.AndroidApp&&AndroidApp.saveCopy)AndroidApp.saveCopy('');}catch(e){}}
+   var d=JSON.parse(localStorage.getItem(K)||'null');if(d&&typeof d==='object'){['reopen','reopenL','trial','assistL'].forEach(function(k){delete d[k];});if(!Array.isArray(d.stars))d.stars=[];if(typeof d.unlocked!=='number')d.unlocked=1;localStorage.setItem(K,JSON.stringify(d));}
+   if(st===1){try{if(window.AndroidApp&&AndroidApp.clearWebCache)AndroidApp.clearWebCache();}catch(e){}}
    return 1;}catch(e){return 0;}}
  function rescue(){if(window.__booted)return;var st=0;try{st=+localStorage.getItem('ch-rescue')||0;}catch(e){}
   try{if(window.AndroidApp&&AndroidApp.logEvent)AndroidApp.logEvent('boot_err',JSON.stringify({step:st,at:window.__step|0,err:String(errs[0]||'hang').slice(0,95)}));}catch(e){}
   if(st>=2||(st===1&&!errs.length)){fail();return;}
   try{localStorage.setItem('ch-rescue',String(st+1));}catch(e){}
   if(repair(st))location.reload();else fail();}
- /* after 20 s on the loading screen the player can repair it with one tap: 1st tap soft, 2nd tap fresh save (backup kept) */
+ /* after 20 s on the loading screen the player can repair it with one tap: 1st tap soft, 2nd tap also empties the web cache (progress is never deleted) */
  function repairBtn(){if(window.__booted||!document.getElementById('boot')||document.getElementById('bootFix'))return;
   var l=(navigator.language||'').toLowerCase(),ar=l.indexOf('ar')===0,no=/^(nb|no|nn)/.test(l);
   var x=document.createElement('button');x.id='bootFix';x.textContent=ar?'إصلاح اللعبة':no?'Reparer spillet':'Repair game';
@@ -1073,7 +1076,8 @@ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ================= save ================= */
 const S={stars:[],unlocked:1,sound:true,music:true,seenTut:false,hero:'mage',xp:{knight:0,mage:0},upg:{},seenEn:{},lang:null,sel:0};
 /* the app keeps a copy of the save outside the web storage: if the web storage was repaired or wiped, take it back (once, only if it parses) */
-try{if(!localStorage.getItem('kristal-td-2')&&window.AndroidApp&&AndroidApp.loadCopy){const c=AndroidApp.loadCopy();if(c&&c.length>2){JSON.parse(c);localStorage.setItem('kristal-td-2',c);}}}catch(e){}
+/* Dec 2026: progress comes back from the app's copy (reinstall / new phone) or from the backup kept by 1.9.2's repair, when the save is missing or empty */
+try{const sc=window.__sc||(()=>0),cur=localStorage.getItem('kristal-td-2');if(!cur||sc(cur)<=2){let best=null,bs=2;const cands=[];try{if(window.AndroidApp&&AndroidApp.loadCopy)cands.push(AndroidApp.loadCopy());}catch(e){}cands.push(localStorage.getItem('kristal-td-2-bak'));for(const v of cands){if(v&&v.length>2){const n=sc(v);if(n>bs){bs=n;best=v;}}}if(best){JSON.parse(best);localStorage.setItem('kristal-td-2',best);}}}catch(e){}
 try{const d=JSON.parse(localStorage.getItem('kristal-td-2')||'null');if(d&&typeof d==='object'&&!Array.isArray(d)){Object.assign(S,d);if(!Array.isArray(S.stars))S.stars=[];if(typeof S.unlocked!=='number'||!(S.unlocked>=1))S.unlocked=1;S.xp=Object.assign({knight:0,mage:0},d.xp||{});}}catch(e){}
 /* Dec 2026: check every saved field, so a damaged or unexpected save can never stop the game from starting */
 try{const isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v),cl=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,Math.floor(v))):d;};
@@ -3263,7 +3267,7 @@ function renderUpg(){S.upl=S.upl||{};S.hsk=S.hsk||{};gemInit();
 }
 $('#resetBtn').addEventListener('click',()=>{sfx('ui');let m=$('#resetAsk');if(!m){m=document.createElement('div');m.id='resetAsk';m.className='diffask';$('#menu').appendChild(m);}
   m.innerHTML=`<div class="dbox"><h3>${t('resetQ')}</h3><p style="margin:0;font-size:13px;font-weight:700;max-width:40ch">${t('resetD')}</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="no">${t('cancel')}</button><button class="btn" data-a="yes" style="background:linear-gradient(180deg,#ff9a8a,#d9442a)">${t('resetYes')}</button></div></div>`;m.hidden=false;
-  m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='yes'){S.prog={easy:{stars:Array(NLEV).fill(0),unlocked:1,sel:0},hard:{stars:Array(NLEV).fill(0),unlocked:1,sel:0}};loadProg();S.hard={};S.loss={};S.upl={};S.seenTw={};S.seenEn={};S.seenTut=false;curRegion=0;viewSel=null;save();sfx('sell');$('#menuStars').textContent=`0/${NLEV*6}`;}m.hidden=true;};});
+  m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='yes'){try{localStorage.removeItem('kristal-td-2-bak');if(window.AndroidApp&&AndroidApp.saveCopy)AndroidApp.saveCopy('');}catch(e){}S.prog={easy:{stars:Array(NLEV).fill(0),unlocked:1,sel:0},hard:{stars:Array(NLEV).fill(0),unlocked:1,sel:0}};loadProg();S.hard={};S.loss={};S.upl={};S.seenTw={};S.seenEn={};S.seenTut=false;curRegion=0;viewSel=null;save();sfx('sell');$('#menuStars').textContent=`0/${NLEV*6}`;}m.hidden=true;};});
 $('#tipCard').addEventListener('click',()=>{clearTimeout(tipTimer);nextTip();});
 $('#upgReset').addEventListener('click',()=>{S.upl={};save();sfx('sell');renderUpg();});
 /* anonymous gameplay statistics (Firebase Analytics through the Android bridge; no-op on web) */

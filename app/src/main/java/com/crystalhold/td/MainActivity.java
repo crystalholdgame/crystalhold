@@ -1,15 +1,20 @@
 package com.crystalhold.td;
 
 import android.annotation.SuppressLint;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -19,6 +24,7 @@ import android.webkit.WebViewClient;
 
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.RequiresApi;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -31,6 +37,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
+import java.util.List;
 
 /**
  * Hosts the game (assets/www) in a full-screen WebView and exposes a small
@@ -67,6 +74,86 @@ public class MainActivity extends ComponentActivity {
         return getSharedPreferences("boot", MODE_PRIVATE);
     }
 
+    /* Start-up crash tracking and safe graphics mode (1.9.4).
+       "live" is 1 from a fresh process start until the menu is up (bootOk). If the next fresh start finds it still 1, the last run
+       died before the menu: a crash in the phone's graphics driver, or the system killed the game. After such a death at the main
+       start-up step (or two in a row), the game starts in safe graphics mode (low quality, no custom shaders). Safe mode stays on until
+       the player picks a higher graphics level in the settings (safeOff). The player's progress is never touched. */
+    private static boolean launched; // true once this process has started: later onCreate calls only re-create the screen
+    private volatile int lastNoted;
+
+    private void logEv(String name, Bundle b) {
+        try { if (analytics != null) analytics.logEvent(name, b); } catch (Exception ignored) { }
+    }
+
+    /** How the previous process of this app ended, as recorded by Android 11+: {reason, rss in MB, importance, time}. Null on older
+        phones or when unknown. The Android 11 classes are only touched inside lastExit30, which never runs on older phones. */
+    private long[] lastExit() {
+        if (Build.VERSION.SDK_INT < 30) return null;
+        try { return lastExit30(); } catch (Exception e) { return null; }
+    }
+
+    @RequiresApi(30)
+    private long[] lastExit30() {
+        ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        List<ApplicationExitInfo> l = am == null ? null : am.getHistoricalProcessExitReasons(getPackageName(), 0, 1);
+        if (l == null || l.isEmpty()) return null;
+        ApplicationExitInfo x = l.get(0);
+        return new long[]{x.getReason(), x.getRss() / 1024, x.getImportance(), x.getTimestamp()};
+    }
+
+    private void noteLaunch() {
+        if (launched) return;
+        launched = true;
+        try {
+            SharedPreferences p = bootPrefs();
+            int deaths = p.getInt("deaths", 0), last = p.getInt("laststep", 0), safe = p.getInt("safe", 0);
+            long[] x = lastExit();
+            int why = x == null ? -1 : (int) x[0];
+            // 1 = the game closed itself, 10 and 11 = the player closed it: not a crash
+            if (p.getInt("live", 0) == 1 && why != 1 && why != 10 && why != 11) {
+                deaths++;
+                Bundle b = new Bundle();
+                b.putLong("n", deaths);
+                b.putLong("step", last);
+                b.putLong("why", why);
+                if (x != null) b.putLong("rss_mb", x[1]);
+                logEv("boot_dead", b);
+                if (safe == 0 && (deaths >= 2 || last >= 4)) {
+                    safe = 1;
+                    Bundle s = new Bundle();
+                    s.putString("why", "dead");
+                    logEv("safe_on", s);
+                }
+            }
+            p.edit().putInt("live", 1).putInt("laststep", 0).putInt("deaths", deaths).putInt("safe", safe).commit();
+            // other kinds of endings (crash, native crash, not responding, out of memory), also after the menu was up
+            if (x != null && x[3] > p.getLong("exitts", 0)) {
+                p.edit().putLong("exitts", x[3]).apply();
+                if (why == 2 || why == 3 || why == 4 || why == 5 || why == 6 || why == 7 || why == 9) {
+                    Bundle b = new Bundle();
+                    b.putLong("why", why);
+                    b.putLong("rss_mb", x[1]);
+                    b.putLong("imp", x[2]);
+                    logEv("last_exit", b);
+                }
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private boolean safeOn() {
+        return bootPrefs().getInt("safe", 0) == 1;
+    }
+
+    private void setSafe(boolean on, String why) {
+        SharedPreferences p = bootPrefs();
+        if ((p.getInt("safe", 0) == 1) == on) return;
+        p.edit().putInt("safe", on ? 1 : 0).putInt("deaths", 0).commit();
+        Bundle b = new Bundle();
+        b.putString("why", why);
+        logEv(on ? "safe_on" : "safe_off", b);
+    }
+
     private void armBootWatch() {
         booted = false;
         pageStart = lastProgress = SystemClock.elapsedRealtime();
@@ -87,6 +174,8 @@ public class MainActivity extends ComponentActivity {
                 analytics.logEvent("boot_wd", b);
             }
         } catch (Exception ignored) { }
+        // a page that froze before the menu: the graphics driver is the usual cause, so the reload starts in safe graphics mode
+        try { setSafe(true, "stall"); } catch (Exception ignored) { }
         try {
             web.stopLoading();
             web.clearCache(true);
@@ -125,6 +214,7 @@ public class MainActivity extends ComponentActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         try { if (!FirebaseApp.getApps(this).isEmpty() || FirebaseApp.initializeApp(this) != null) analytics = FirebaseAnalytics.getInstance(this); } catch (Exception e) { analytics = null; }
+        noteLaunch();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
@@ -154,6 +244,39 @@ public class MainActivity extends ComponentActivity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return loader.shouldInterceptRequest(request.getUrl());
+            }
+
+            /** The WebView's drawing process died (out of memory, or a crash in the graphics driver). Without this handler Android
+                closes the whole app with "keeps stopping". Instead: note it, switch on safe graphics mode if it happened before the
+                menu, and rebuild the screen in a fresh WebView. After 3 deaths in a row it stops and closes the app quietly. */
+            @RequiresApi(Build.VERSION_CODES.O)
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                try {
+                    SharedPreferences p = bootPrefs();
+                    int n = p.getInt("rgone", 0) + 1;
+                    p.edit().putInt("rgone", n).commit();
+                    Bundle b = new Bundle();
+                    b.putLong("crash", detail != null && detail.didCrash() ? 1 : 0);
+                    b.putLong("step", bootStepSeen);
+                    b.putLong("booted", booted ? 1 : 0);
+                    b.putLong("n", n);
+                    logEv("render_gone", b);
+                    if (!booted) setSafe(true, "render");
+                    // the dead WebView must not be used any more: detach and destroy it, then build the screen again
+                    WebView dead = web;
+                    web = null;
+                    if (dead != null) {
+                        try { if (dead.getParent() instanceof ViewGroup) ((ViewGroup) dead.getParent()).removeView(dead); } catch (Exception ignored) { }
+                        try { dead.removeJavascriptInterface("AndroidApp"); } catch (Exception ignored) { }
+                        try { dead.destroy(); } catch (Exception ignored) { }
+                    }
+                    if (n <= 3 && !isFinishing() && !isDestroyed()) recreate();
+                    else finish();
+                } catch (Exception e) {
+                    finish();
+                }
+                return true;
             }
 
             @Override
@@ -307,13 +430,44 @@ public class MainActivity extends ComponentActivity {
         public void bootStep(int n) {
             bootStepSeen = n;
             lastProgress = SystemClock.elapsedRealtime();
+            // kept on disk (only when it changes, 6 times at most) so a crash can be traced to the step it happened in
+            if (n != lastNoted) {
+                lastNoted = n;
+                try { bootPrefs().edit().putInt("laststep", n).commit(); } catch (Exception ignored) { }
+            }
         }
 
         /** The menu is on screen: start-up worked. */
         @JavascriptInterface
         public void bootOk() {
             booted = true;
-            bootPrefs().edit().putInt("fails", 0).apply();
+            bootPrefs().edit().putInt("fails", 0).putInt("live", 0).putInt("deaths", 0).putInt("rgone", 0).apply();
+        }
+
+        /** True when the game must start in safe graphics mode (it crashed or froze while starting before). */
+        @JavascriptInterface
+        public boolean safeMode() {
+            return safeOn();
+        }
+
+        /** The player chose a higher graphics level: leave safe mode. If the phone crashes again, it comes back by itself. */
+        @JavascriptInterface
+        public void safeOff() {
+            setSafe(false, "player");
+        }
+
+        /** A short technical line for the loading screen, so a stuck start can be reported with a screenshot. */
+        @JavascriptInterface
+        public String diag() {
+            try {
+                SharedPreferences p = bootPrefs();
+                ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                if (am != null) am.getMemoryInfo(mi);
+                return "v" + getPackageManager().getPackageInfo(getPackageName(), 0).versionName
+                        + " step " + bootStepSeen + " dead " + p.getInt("deaths", 0) + " gone " + p.getInt("rgone", 0)
+                        + " safe " + p.getInt("safe", 0) + " api " + Build.VERSION.SDK_INT + " ram " + (mi.totalMem >> 20) + "MB";
+            } catch (Exception e) { return ""; }
         }
 
         /** A copy of the player's save, kept outside the web storage, so a repair of the page's data (or a reinstall,

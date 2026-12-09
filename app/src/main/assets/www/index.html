@@ -648,6 +648,9 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
 /* startup guard: if the game fails to start, show a clear message with a retry button instead of a blank menu */
 (function(){var errs=[],K='kristal-td-2';window.addEventListener('error',function(e){errs.push(String(e.message||e));});
  /* start-up steps 1..6, told to the app (so it can tell a slow phone from a stuck one) and kept for the error report */
+ /* safe graphics mode (1.9.4): the app turns it on when the game crashed or froze while starting (a fault in the phone's graphics driver).
+    Then the game draws in low quality and leaves out the custom tower-skin shaders. It ends when the player picks a higher graphics level. */
+ window.__safe=0;try{if(window.AndroidApp&&AndroidApp.safeMode&&AndroidApp.safeMode())window.__safe=1;}catch(e){}
  window.__step=0;window.__bs=function(n){window.__step=n;try{if(window.AndroidApp&&AndroidApp.bootStep)AndroidApp.bootStep(n);}catch(e){}};__bs(1);
  function fail(){if(window.__booted)return;var l=(navigator.language||'').toLowerCase(),ar=l.indexOf('ar')===0,no=/^(nb|no|nn)/.test(l);
   var d=document.createElement('div');d.id='bootFail';d.style.cssText='position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#15100b;color:#f3e6c8;font:700 16px system-ui,sans-serif;text-align:center';
@@ -679,6 +682,11 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
   x.onclick=function(){x.disabled=true;x.textContent='…';var n=0;try{n=+localStorage.getItem('ch-fix')||0;localStorage.setItem('ch-fix',String(n+1));}catch(e){}
    repair(n>=1?1:0);location.reload();};
   document.getElementById('boot').appendChild(x);setTimeout(function(){x.style.opacity='1';},30);}
+ /* after 12 s on the loading screen: a small technical line (version, step, safe mode) so a stuck start can be reported with a screenshot */
+ function diagLine(){if(window.__booted)return;var b=document.getElementById('boot');if(!b||document.getElementById('bootDiag'))return;var t='';try{if(window.AndroidApp&&AndroidApp.diag)t=AndroidApp.diag();}catch(e){}
+  var d=document.createElement('div');d.id='bootDiag';d.style.cssText='font:400 11px monospace;opacity:.5;color:#f3e6c8;max-width:90%;text-align:center;word-break:break-all';
+  d.textContent=(t||'')+' js '+(window.__step|0)+(errs.length?' err '+String(errs[0]).slice(0,60):'');b.appendChild(d);}
+ setTimeout(diagLine,12000);
  setTimeout(repairBtn,20000);
  setTimeout(rescue,25000);
  window.addEventListener('load',function(){setTimeout(function(){if(!window.__booted&&errs.length)rescue();},6000);});
@@ -1092,7 +1100,7 @@ try{const isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v),cl=(v,a,b,d)=>{v=+v
   if('boots' in S)S.boots=cl(S.boots,0,1e6,0);
 }catch(e){}
 __bs(4);
-while(S.stars.length<NLEV)S.stars.push(0);if((S.gfxAuto||0)<3){S.gfxAuto=3;S.gfx='high';S.gfxCheck=1;}S.music=false;S.upg=S.upg||{};S.seenEn=S.seenEn||{};
+while(S.stars.length<NLEV)S.stars.push(0);if((S.gfxAuto||0)<3){S.gfxAuto=3;S.gfx='high';S.gfxCheck=1;}if(window.__safe)S.gfx='low';S.music=false;S.upg=S.upg||{};S.seenEn=S.seenEn||{};
 if(!S.lang||!LANGS[S.lang]){const nl=(navigator.language||'').toLowerCase().slice(0,2);S.lang=LANGS[nl]?nl:'en';}
 LANG=S.lang;
 /* separate progress for Easy and Hard; S.stars/S.unlocked/S.sel always hold the active mode */
@@ -2127,11 +2135,12 @@ function paintGrass(g,w,h,dens,rnd,th){
 }
 function init3D(){
   if(typeof THREE==='undefined'){$('#nogl').hidden=false;evt('no_gl',{why:'lib'});return false;}
-  try{V.r=new THREE.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'});}catch(e){$('#nogl').hidden=false;evt('no_gl',{why:'ctx'});return false;}
+  try{V.r=new THREE.WebGLRenderer({canvas:cvs,antialias:!window.__safe,powerPreference:window.__safe?'default':'high-performance'});}catch(e){$('#nogl').hidden=false;evt('no_gl',{why:'ctx'});return false;}
   _v=new THREE.Vector3();_d=new THREE.Object3D();
   if(S.gfxCheck){delete S.gfxCheck;try{const c=document.createElement('canvas').getContext('webgl'),ext=c&&c.getExtension('WEBGL_debug_renderer_info'),gpu=ext?c.getParameter(ext.UNMASKED_RENDERER_WEBGL):'';if(/Mali-(G31|G51|G52|G57|G68|T)|Adreno \(TM\) ([1-5]\d\d|6[01]\d)|PowerVR/i.test(gpu))S.gfx='med';const mem=navigator.deviceMemory||8,cores=navigator.hardwareConcurrency||8;if(mem<=4||cores<=4)S.gfx='med';if(mem<=2||/Mali-(G31|T)|Adreno \(TM\) [1-4]\d\d/i.test(gpu))S.gfx='low';S.gpu=gpu;save();}catch(e){}}
+  if(window.__safe)S.gfx='low'; /* the first-run graphics check above may only lower the level, never raise it in safe mode */
   V.q=S.gfx||'high';V.hq=V.q!=='low';V.ultra=V.q==='high';
-  V.r.setPixelRatio(Math.min(V.ultra?1.75:1.5,window.devicePixelRatio||1));
+  V.r.setPixelRatio(Math.min(window.__safe?1.25:V.ultra?1.75:1.5,window.devicePixelRatio||1));
   V.r.shadowMap.enabled=false;V.r.shadowMap.type=V.ultra?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
   V.scene=new THREE.Scene();V.scene.background=new THREE.Color('#a8c4a0');V.scene.fog=new THREE.Fog('#a8c4a0',17,36);
   V.cam=new THREE.PerspectiveCamera(30,1,.1,140);
@@ -2574,6 +2583,7 @@ function skU(id){if(SKU[id])return SKU[id];const sp=TSK[id],u={skP:{value:1}},v=
   ['st','tr','wd','cl','lf'].forEach(k=>sp[k].forEach((hx,i)=>v('sk'+k.toUpperCase()+i,hx)));v('skGM',sp.gem);SKUSED.push(id);return SKU[id]=u;}
 /* give a cloned GLB scene the skin's materials (one cloned material per source model, shared uniforms per skin) */
 function skApply(inner,gm,id){
+  if(window.__safe)return; /* safe graphics mode: no custom shaders, the tower keeps its normal look */
   const sp=TSK[id];if(!sp)return;const U=skU(id);gm.sk=gm.sk||{};const mm=gm.sk[id]||(gm.sk[id]=new Map());
   inner.traverse(o=>{if(!o.isMesh||!o.material)return;const arr=Array.isArray(o.material),ms=arr?o.material:[o.material];
     const nm=ms.map(m=>{let r=mm.get(m);if(!r){r=m.clone();r.emissiveMap=null;if(r.emissive)r.emissive.setRGB(0,0,0);
@@ -3396,8 +3406,10 @@ function toggleMusic(){S.music=!S.music;save();soundLabel();ensureAudio();busLev
 function renderDiffSeg(box,onChange){box.innerHTML=['easy','hard'].map(q=>`<button data-q="${q}" class="${S.diff===q?'on':''} ${q}">${t(q==='easy'?'diffEasy':'diffHard')}</button>`).join('');
   box.querySelectorAll('button').forEach(b=>b.addEventListener('click',ev=>{ev.stopPropagation();if(S.diff===b.dataset.q)return;switchMode(b.dataset.q);sfx('ui');renderDiffSeg(box,onChange);onChange&&onChange();}));}
 function askDiff(then){const d=$('#diffAsk');d.hidden=false;d.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{switchMode(b.dataset.q);save();sfx('ui');d.hidden=true;then&&then();});}
+/* the player picked a graphics level above "low": the app leaves safe graphics mode (it comes back by itself if the phone crashes again) */
+function safeOff(){try{window.__safe=0;if(window.AndroidApp&&AndroidApp.safeOff)AndroidApp.safeOff();}catch(e){}}
 function renderGfxSeg(box,reopen){box.innerHTML=['low','med','high'].map(q=>`<button data-q="${q}" class="${S.gfx===q?'on':''}">${t('gfx_'+q)}${S.gfx===q?' ✓':''}</button>`).join('');
-  box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(S.gfx===b.dataset.q)return;S.gfx=b.dataset.q;S.reopen=reopen;if(reopen==='gfx'&&G&&!G.demo)S.reopenL=G.L;save();sfx('ui');setTimeout(()=>location.reload(),150);}));}
+  box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(S.gfx===b.dataset.q)return;S.gfx=b.dataset.q;if(S.gfx!=='low')safeOff();S.reopen=reopen;if(reopen==='gfx'&&G&&!G.demo)S.reopenL=G.L;save();sfx('ui');setTimeout(()=>location.reload(),150);}));}
 function pauseGame(){if(!G||G.demo||G.over||G.paused)return;G.paused=true;closeSheets();save();renderGfxSeg($('#gfxPause'),'gfx');renderDiffSeg($('#diffPause'),()=>{startLevel(G.L);});updGems();showScreen('pauseScr');}
 function startEndless(){ensureAudio();sfx('ui');if(!endlessOpen()){const b=$('#endlessBtn');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return;}if(HEROES[S.hero]&&HEROES[S.hero].paid&&!heroOwned(S.hero)){S.hero=(S.ownHero&&HEROES[S.ownHero]&&heroOpen(S.ownHero))?S.ownHero:'mage';save();}startLevel(ENDI);}
 $('#endlessBtn').addEventListener('click',startEndless);
@@ -3416,10 +3428,10 @@ $('#heroBack').addEventListener('click',()=>{sfx('ui');renderLevels();showScreen
 $('#rHero').addEventListener('click',()=>{sfx('ui');openHeroes();});
 __bs(4);$('#rPrev').addEventListener('click',()=>{if(curRegion>0){sfx('ui');curRegion--;viewSel=null;renderLevels();}});
 $('#rNext').addEventListener('click',()=>{if(curRegion<9){if((curRegion+1)*10>=S.unlocked){sfx('ui');showHint(t('landLock',(curRegion+1)*10));setTimeout(()=>showHint(null),2200);return;}sfx('ui');curRegion++;viewSel=null;renderLevels();}});
-$('#gfxW').addEventListener('click',()=>{const o=['high','med','low'];S.gfx=o[(o.indexOf(S.gfx)+1)%3];save();gfxLabel();S.reopen='worldScr';save();setTimeout(()=>location.reload(),150);});
+$('#gfxW').addEventListener('click',()=>{const o=['high','med','low'];S.gfx=o[(o.indexOf(S.gfx)+1)%3];if(S.gfx!=='low')safeOff();save();gfxLabel();S.reopen='worldScr';save();setTimeout(()=>location.reload(),150);});
 document.querySelectorAll('.shopGo').forEach(b=>b.addEventListener('click',()=>{ensureAudio();sfx('ui');shopFrom=$('#worldScr').hidden?'levels':'worldScr';renderShop();showScreen('shopScr');}));
 addEventListener('resize',()=>{if(!$('#worldScr').hidden)layoutMap($('#wBox'),'world');if(!$('#levels').hidden){layoutMap($('#rBox'),'region');placeRP();}});
-$('#gfxBtn').addEventListener('click',()=>{const o=['high','med','low'];S.gfx=o[(o.indexOf(S.gfx)+1)%3];save();gfxLabel();setTimeout(()=>location.reload(),150);});
+$('#gfxBtn').addEventListener('click',()=>{const o=['high','med','low'];S.gfx=o[(o.indexOf(S.gfx)+1)%3];if(S.gfx!=='low')safeOff();save();gfxLabel();setTimeout(()=>location.reload(),150);});
 $('#soundBtn').addEventListener('click',toggleSound);$('#soundBtn2').addEventListener('click',toggleSound);
 $('#musicBtn').addEventListener('click',toggleMusic);$('#musicBtn2').addEventListener('click',toggleMusic);
 $('#speed1').addEventListener('click',()=>{if(!G||G.demo)return;ensureAudio();sfx('ui');setSpeed(1);});$('#speed2').addEventListener('click',()=>{if(!G||G.demo)return;ensureAudio();sfx('ui');setSpeed(2);});
@@ -3629,7 +3641,7 @@ function updShow(){try{let b=$('#updBtn');if(!UPD){return;}
 setInterval(updShow,1500);
 __bs(5);showScreen('menu');
 /* app opened and the menu is on screen: count of opens (1 = first time), load time, graphics level */
-try{S.boots=(S.boots||0)+1;save();evt('app_ready',{n:Math.min(S.boots,99),secs:Math.round(performance.now()/1000),gfx:V.q||'none',gl:V.ready?1:0,unlocked:S.unlocked||1});}catch(e){}
+try{S.boots=(S.boots||0)+1;save();evt('app_ready',{n:Math.min(S.boots,99),secs:Math.round(performance.now()/1000),gfx:V.q||'none',gl:V.ready?1:0,unlocked:S.unlocked||1,safe:window.__safe?1:0});}catch(e){}
 requestAnimationFrame(frame);
 try{gemInit();updGems();if(S.trial)for(const k in S.trial)if(S.trial[k]===2)S.trial[k]=3;}catch(e){}
 try{const ro=S.reopen;if(ro){delete S.reopen;save();if(ro==='heroScr'){curRegion=null;renderLevels();openHeroes();}else if(ro==='worldScr')openWorld();else if(ro==='gfx'&&S.reopenL!=null){const L=S.reopenL;delete S.reopenL;save();startLevel(L);}}}catch(e){}

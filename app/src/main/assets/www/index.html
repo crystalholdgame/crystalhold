@@ -164,6 +164,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #game{touch-action:none}
 #fx{pointer-events:none}
 #nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--bg);font-weight:700;line-height:1.6}
+#mload{position:absolute;inset:0;z-index:50;align-items:center;justify-content:center;background:rgba(8,6,20,.5)}#mload i{width:46px;height:46px;border-radius:50%;border:4px solid rgba(255,214,110,.25);border-top-color:#ffd66e;animation:mlspin .9s linear infinite}@keyframes mlspin{to{transform:rotate(360deg)}}
 #banner{position:absolute;left:0;right:0;top:16%;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;opacity:0;text-align:center;padding-inline:12px}
 #banner b{font-family:var(--f-display);font-weight:400;font-size:32px;line-height:1.1;color:var(--gold-2);text-shadow:0 3px 0 #4a2a0a,0 0 18px rgba(0,0,0,.8)}
 #banner span{font-weight:800;font-size:14px;color:var(--parch);background:rgba(20,14,8,.82);border:1px solid var(--rim);padding:4px 12px;border-radius:999px;max-width:100%}
@@ -543,7 +544,7 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
   <main id="stage">
     <canvas id="game"></canvas>
     <canvas id="fx"></canvas>
-    <div id="banner"></div><div id="tipCard" hidden></div><div id="gates" hidden></div><div id="nextCard" hidden></div>
+    <div id="mload" style="display:none"><i></i></div><div id="banner"></div><div id="tipCard" hidden></div><div id="gates" hidden></div><div id="nextCard" hidden></div>
     <div id="hint" hidden></div>
     <div id="ring" hidden></div>
     <div id="tinfo" hidden></div>
@@ -696,7 +697,7 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
 <script src="GLTFLoader.js"></script>
 <script src="SkeletonUtils.js"></script>
 <script src="icons.js"></script><script src="bodies.js"></script><script src="vfx.js"></script><script src="lang.js"></script><script src="upicons.js"></script><script src="maps/auto.js"></script><script>__bs(2)</script>
-<script src="models/goblin.js"></script><script src="models/viking.js"></script><script src="models/skel.js"></script><script src="models/lizard.js"></script><script>__bs(3)</script><script src="models/wraith.js"></script><script src="models/imp.js"></script><script src="models/yeti.js"></script><script src="models/sq_knight.js"></script><script>__bs(3)</script><script src="models/sq_xbow.js"></script><script src="models/prop_axe.js"></script><script src="models/prop_shield.js"></script><script src="models/prop_staff.js"></script><script>__bs(3)</script><script src="models/monk.js"></script><script src="models/sorcerer.js"></script><script src="models/orc.js"></script><script src="models/knight.js"></script><script>__bs(3)</script><script src="models/shaman.js"></script><script src="models/wolf.js"></script><script src="models/bat.js"></script><script src="models/slime.js"></script><script>__bs(3)</script><script src="models/frog.js"></script><script src="models/drake.js"></script><script src="models/dragon.js"></script><script src="models/icewolf.js"></script><script>__bs(3)</script><script src="models/direwolf.js"></script><script src="models/troll.js"></script><script src="models/ogre.js"></script><script src="models/hknight.js"></script><script>__bs(3)</script><script src="models/hmage.js"></script><script src="models/harcher.js"></script><script src="models/hice.js"></script><script src="models/hfire.js"></script><script>__bs(3)</script><script src="models/hthunder.js"></script><script src="models/hlaser.js"></script><script src="models/hdragon.js"></script><script src="models/hwolfm.js"></script><script>__bs(3)</script><script src="models/hhoop.js"></script><script src="models/hgoal.js"></script><script src="models/prop_hammer.js"></script><script src="models/prop_wing.js"></script><script>__bs(3)</script><script src="models/t_archer1.js"></script><script src="models/t_archer2.js"></script><script src="models/t_archer3.js"></script><script src="models/t_cannon1.js"></script><script>__bs(3)</script><script src="models/t_cannon2.js"></script><script src="models/t_cannon3.js"></script><script src="models/t_frost1.js"></script><script src="models/t_frost2.js"></script><script>__bs(3)</script><script src="models/t_frost3.js"></script><script src="models/t_lightning1.js"></script><script src="models/t_lightning2.js"></script><script src="models/t_lightning3.js"></script><script>__bs(3)</script><script src="models/t_ballista1.js"></script><script src="models/t_ballista2.js"></script><script src="models/t_ballista3.js"></script><script src="models/t_mortar1.js"></script><script>__bs(3)</script><script src="models/t_mortar2.js"></script><script src="models/t_mortar3.js"></script><script>__bs(3)</script>
+<script>__bs(3)</script>
 <script>
 'use strict';
 let COLS=9;const ROWS=13,NLEV=100,ENDI=100,ENDLESS_AT=0;
@@ -1577,6 +1578,7 @@ function startWave(){
   ckSave();
   if(G.enemies.length>0||G.queue.length>0){G.gold+=earlyBonus();G.earlyN=(G.earlyN||0)+1;}
   G.autoT=null;G.wave++;
+  prefetchWaves();
   const list=(G.nextW===G.wave&&G.nextList)?G.nextList:makeWave(G.lv,G.wave,G.waves);G.nextList=null;
   for(const s of list)G.queue.push({t:G.time+s.t+.3,type:s.type,pi:s.pi||0,hm:s.hm||1});
   G.queue.sort((a,b)=>a.t-b.t);
@@ -1770,7 +1772,7 @@ function soldierMesh(kind){const gm=GLBM['sq_'+kind],g=new THREE.Group(),inner=T
   H.acts.walk.play();H.cur=H.acts.walk;H.sp=inner.getObjectByName('Spine02');inner.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   const root=new THREE.Group();root.add(g);root.add(M(DISC(),SHADM(),0,.012,0,[.18,.18,1],{rx:-Math.PI/2,nc:1}));H.root=root;return H;}
 function sqPlay(R,a,f){if(!a||R.cur===a)return;a.reset().play();if(R.cur)a.crossFadeFrom(R.cur,f,false);R.cur=a;}
-function renderSoldiers(dt){for(const s of (G.soldiers||[])){const gm=GLBM['sq_'+s.kind];if(!gm||!gm.ready)continue;const R=getMesh(s,()=>soldierMesh(s.kind)),A=R.acts;
+function renderSoldiers(dt){for(const s of (G.soldiers||[])){const gm=GLBM['sq_'+s.kind];if(!gm||!gm.ready){needModel('sq_'+s.kind);continue;}const R=getMesh(s,()=>soldierMesh(s.kind)),A=R.acts;
     R.root.position.set(s.x,s.dead&&s.dieT<.7?-(.7-s.dieT)*.35:0,s.y);R.g.rotation.y=-s.ang;
     let rc=0,rl=0,aimW=0;
     if(s.dead){sqPlay(R,A.die,.2);}
@@ -2450,10 +2452,76 @@ function legify(sc,o){sc.updateMatrixWorld(true);sc.traverse(m=>{if(!m.isMesh)re
     float lh=uHip-transformed.y;if(lh>0.0){float fr=step(uZmid,transformed.z),lf=step(transformed.x,0.0);float off=abs(fr-lf)*3.14159;float sw=sin(uPh+off);
     transformed.z+=sw*uAmp*uK*lh;transformed.y+=max(0.0,cos(uPh+off))*uAmp*.35*lh;}`);};
   mat.customProgramCacheKey=function(){return 'legs'+this.uuid;};mat.userData.U=U;m.material=mat;});}
-function loadModels(){if(!window.MODELB64||!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();
-  for(const k in MODELB64){if(GLBM[k])continue;GLBM[k]={ready:false};const bin=atob(MODELB64[k]),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
-    ld.parse(buf.buffer,'',g=>{const sc=g.scene;if(LEGGED[k])legify(sc,LEGGED[k]);if(sc.getObjectByName('WINGL')){for(const [nm,sx] of [['WINGL',-1],['WINGR',1]]){const w=sc.getObjectByName(nm);if(!w)continue;const pv=new THREE.Group();pv.name='P'+nm;pv.position.set(sx*.17,-.03,.15);sc.add(pv);w.position.sub(pv.position);pv.add(w);}}const bb=new THREE.Box3().setFromObject(sc);const rig=g.animations&&g.animations.length>0;GLBM[k]={ready:true,scene:sc,clips:Object.fromEntries((g.animations||[]).map(a=>[a.name,a])),clip:rig?((g.animations.find(a=>a.name==='walk'))||g.animations[0]):null,h:rig?1:(bb.max.y-bb.min.y),y0:rig?0:bb.min.y,w:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),cx:(bb.max.x+bb.min.x)/2,cz:(bb.max.z+bb.min.z)/2,rig};sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;if(o.material){o.material.metalness=0;o.material.roughness=.85;if(o.material.map){o.material.emissive=new THREE.Color('#ffffff');o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=(k==='viking'||k==='sorcerer'||k==='wraith')?.62:.38;}}}});},err=>{GLBM[k]={ready:false,err:String(err)};});}}
-function glbEnemy(e){const m=GLBM[e.type]||(e.type==='blob'&&GLBM.slime)||(e.type==='darkknight'&&GLBM.knight)||(e.type==='vikingm'&&GLBM.viking)||(e.type==='sorcm'&&GLBM.sorcerer);if(!m||!m.ready)return null;const g=new THREE.Group(),R={g,glb:true};const inner=THREE.SkeletonUtils.clone(m.scene);const s=(ESCALE[e.type]||1)/m.h;inner.scale.setScalar(s);inner.userData.s0=s;inner.position.y=-m.y0*s;inner.rotation.y=Math.PI/2;g.add(inner);
+/* 3D models are loaded on demand, one at a time: only what a level needs (the enemies of its waves, the unlocked towers, the hero) is read and parsed, and the base64 text is dropped right after parsing.
+   Before this the game decoded all 58 models (47 MB of text) at start, which froze weak phones for seconds and kept tens of MB in memory for nothing. */
+const MKEYS='bat direwolf dragon drake frog goblin harcher hdragon hfire hgoal hhoop hice hknight hlaser hmage hthunder hwolfm icewolf imp knight lizard monk ogre orc prop_axe prop_hammer prop_shield prop_staff prop_wing shaman skel slime sorcerer sq_knight sq_xbow t_archer1 t_archer2 t_archer3 t_ballista1 t_ballista2 t_ballista3 t_cannon1 t_cannon2 t_cannon3 t_frost1 t_frost2 t_frost3 t_lightning1 t_lightning2 t_lightning3 t_mortar1 t_mortar2 t_mortar3 troll viking wolf wraith yeti'.split(' '),MSET=new Set(MKEYS),MALIAS={blob:'slime',darkknight:'knight',vikingm:'viking',sorcm:'sorcerer'},MAXMODELS=36;
+const MQ={q:[],wait:[],busy:false,ld:null,gate:false};
+function modelKey(type){return MSET.has(type)?type:(MALIAS[type]||null);}
+function modelBuilt(k,g){const sc=g.scene;if(LEGGED[k])legify(sc,LEGGED[k]);if(sc.getObjectByName('WINGL')){for(const [nm,sx] of [['WINGL',-1],['WINGR',1]]){const w=sc.getObjectByName(nm);if(!w)continue;const pv=new THREE.Group();pv.name='P'+nm;pv.position.set(sx*.17,-.03,.15);sc.add(pv);w.position.sub(pv.position);pv.add(w);}}const bb=new THREE.Box3().setFromObject(sc);const rig=g.animations&&g.animations.length>0;GLBM[k]={ready:true,used:Date.now(),scene:sc,clips:Object.fromEntries((g.animations||[]).map(a=>[a.name,a])),clip:rig?((g.animations.find(a=>a.name==='walk'))||g.animations[0]):null,h:rig?1:(bb.max.y-bb.min.y),y0:rig?0:bb.min.y,w:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),cx:(bb.max.x+bb.min.x)/2,cz:(bb.max.z+bb.min.z)/2,rig};sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;if(o.material){o.material.metalness=0;o.material.roughness=.85;if(o.material.map){o.material.emissive=new THREE.Color('#ffffff');o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=(k==='viking'||k==='sorcerer'||k==='wraith')?.62:.38;}}}});}
+function modelFail(k,why){const o=GLBM[k]||{};GLBM[k]={ready:false,err:String(why),tries:(o.tries||0)+1};}
+function modelLoad(k,done){
+  let fin=false;const end=()=>{if(fin)return;fin=true;done();};
+  const parse=()=>{
+    const b=window.MODELB64&&MODELB64[k];if(!b){modelFail(k,'nodata');end();return;}
+    let buf;try{const bin=atob(b);buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);}catch(e){delete MODELB64[k];modelFail(k,e);end();return;}
+    delete MODELB64[k];
+    try{if(!THREE.GLTFLoader)throw 'noloader';MQ.ld=MQ.ld||new THREE.GLTFLoader();
+      MQ.ld.parse(buf.buffer,'',g=>{try{modelBuilt(k,g);}catch(e){modelFail(k,e);}end();},err=>{modelFail(k,err);end();});}
+    catch(e){modelFail(k,e);end();}
+  };
+  const sc=document.createElement('script');sc.src='models/'+k+'.js';
+  sc.onload=()=>{sc.remove();parse();};sc.onerror=()=>{sc.remove();modelFail(k,'load');end();};
+  document.head.appendChild(sc);
+}
+function modelFlush(){for(let n=MQ.wait.length-1;n>=0;n--){const w=MQ.wait[n];if(w.keys.every(k=>{const m=GLBM[k];return !m||m.ready||!m.loading;})){MQ.wait.splice(n,1);clearTimeout(w.t);try{w.cb();}catch(e){}}}}
+function modelPump(){
+  if(MQ.busy)return;const k=MQ.q.shift();if(!k){modelFlush();return;}
+  MQ.busy=true;
+  modelLoad(k,()=>{MQ.busy=false;modelFlush();setTimeout(modelPump,MQ.wait.length?0:40);});
+}
+/* ask for models; cb (optional) runs when all of them are ready or have failed (or after 25 s so a level can never hang on loading) */
+function ensureModels(keys,cb){
+  const need=[];
+  for(const k of keys){if(!MSET.has(k))continue;const m=GLBM[k];
+    if(m&&m.ready){m.used=Date.now();continue;}
+    if(m&&m.loading){need.push(k);continue;}
+    if(m&&(m.tries||0)>=2)continue;
+    GLBM[k]={ready:false,loading:true,tries:m?m.tries||0:0};need.push(k);MQ.q.push(k);}
+  if(cb){if(!need.length){cb();return;}const w={keys:need,cb,t:0};w.t=setTimeout(()=>{const n=MQ.wait.indexOf(w);if(n>=0){MQ.wait.splice(n,1);try{cb();}catch(e){}}},25000);MQ.wait.push(w);}
+  modelPump();
+}
+function needModel(type){const k=modelKey(type);if(!k)return;const m=GLBM[k];if(!m||(!m.ready&&!m.loading&&(m.tries||0)<2))ensureModels([k]);}
+function modelsOfType(s,type){const k=modelKey(type);if(!k)return;s.add(k);const P=window.PROPS&&PROPS[type];if(P)for(const q of P)if(MSET.has(q[0]))s.add(q[0]);}
+function heroModels(s,id){if(!id||!HEROES[id])return;const k='h'+id;if(MSET.has(k))s.add(k);if(id==='thunder')s.add('prop_hammer');if(id==='laser')s.add('prop_wing');if(id==='wolfm')s.add('wolf');}
+/* every model a level can show: its enemies (a dry run of all its waves), the towers unlocked by then, the hero and the squads */
+function levelModels(i,demo,part){
+  const s=new Set(),core=part!=='late',late=part==='late'||part==='all';
+  try{const lv=getLevel(i);
+    if(lv.endless){for(let w=1;w<=4;w++)for(const q of makeEndlessWave(lv,w))modelsOfType(s,q.type);}
+    else for(let w=1;w<=lv.waves;w++)for(const q of makeWave(lv,w,lv.waves))modelsOfType(s,q.type);}
+  catch(e){['goblin','wolf','knight','bat','orc'].forEach(k=>s.add(k));}
+  for(const k of TORDER)if(TOWERS[k].unlock<=i)for(let n=1;n<=3;n++)if(MSET.has('t_'+k+n)&&(n===1?core:late))s.add('t_'+k+n);
+  if(part==='late'){for(const k of [...s])if(!/^t_.*[23]$/.test(k))s.delete(k);return [...s];}
+  if(core){if(demo)heroModels(s,'knight');else{heroModels(s,S.hero);heroModels(s,S.ownHero);heroModels(s,'mage');}
+    if(i>=9||(S.inv&&S.inv.squad>0)){s.add('sq_knight');s.add('sq_xbow');}}
+  return [...s];
+}
+function modelsReady(keys){return keys.every(k=>{const m=GLBM[k];return m&&(m.ready||(m.tries||0)>=2);});}
+function evictModel(k){const m=GLBM[k];if(!m||!m.ready)return;
+  m.scene.traverse(o=>{if(!o.isMesh)return;if(o.geometry)o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];for(const x of ms){if(!x)continue;for(const p in x){const v=x[p];if(v&&v.isTexture)v.dispose();}x.dispose();}});
+  delete GLBM[k];}
+/* free the models of finished levels so a long session does not keep everything in memory */
+function trimModels(keep){const ks=Object.keys(GLBM).filter(k=>GLBM[k].ready);if(ks.length<=MAXMODELS)return;
+  const old=ks.filter(k=>!keep.has(k)).sort((a,b)=>(GLBM[a].used||0)-(GLBM[b].used||0));let n=ks.length-MAXMODELS;for(const k of old){if(n--<=0)break;evictModel(k);}}
+function gateModels(i,cb){
+  const ks=levelModels(i,false,startLevel.resuming?'all':'core');trimModels(new Set(levelModels(i,false,'all')));
+  const tm=setTimeout(()=>{const o=document.getElementById('mload');if(o)o.style.display='flex';},250);
+  MQ.gate=true; /* the frame loop stands still while the level's models load, so loading gets the whole processor */
+  ensureModels(ks,()=>{MQ.gate=false;clearTimeout(tm);const o=document.getElementById('mload');if(o)o.style.display='none';cb();});
+}
+/* endless mode: the next waves bring new enemy types, so ask for them a few waves ahead */
+function prefetchWaves(){try{if(!G||G.demo||!G.lv.endless)return;const s=new Set();for(let w=G.wave+1;w<=G.wave+3;w++)for(const q of makeEndlessWave(G.lv,w))modelsOfType(s,q.type);ensureModels([...s]);}catch(e){}}
+function glbEnemy(e){const m=GLBM[e.type]||(e.type==='blob'&&GLBM.slime)||(e.type==='darkknight'&&GLBM.knight)||(e.type==='vikingm'&&GLBM.viking)||(e.type==='sorcm'&&GLBM.sorcerer);if(!m||!m.ready){needModel(e.type);return null;}const g=new THREE.Group(),R={g,glb:true};const inner=THREE.SkeletonUtils.clone(m.scene);const s=(ESCALE[e.type]||1)/m.h;inner.scale.setScalar(s);inner.userData.s0=s;inner.position.y=-m.y0*s;inner.rotation.y=Math.PI/2;g.add(inner);
   attachProps(inner,e.type);if(e.type==='monk')monkDress(R,inner);
   if(LEGGED[e.type]){R.legPh=Math.random()*6;inner.traverse(o=>{if(o.isMesh&&o.material.userData.U){const U=o.material.userData.U;o.onBeforeRender=()=>{U.uPh.value=R.legPh;U.uAmp.value=R.legAmp||0;};}});}
     if(m.clip){R.mixer=new THREE.AnimationMixer(inner);R.act=R.mixer.clipAction(m.clip);R.act.play();R.act.time=Math.random()*m.clip.duration;if(m.clips&&m.clips.slam&&ENEMIES[e.type].slam){R.slamAct=R.mixer.clipAction(m.clips.slam);R.slamAct.setLoop(THREE.LoopOnce,1);R.slamAct.clampWhenFinished=true;R.mixer.addEventListener('finished',ev=>{if(ev.action===R.slamAct){R.act.reset().play();R.act.crossFadeFrom(R.slamAct,.25,false);}});}}else{R.stat=inner;R.baseY=inner.position.y;const wl=inner.getObjectByName('PWINGL');if(wl){R.wings=[wl,inner.getObjectByName('PWINGR')];R.bank=0;R.breath=3+Math.random()*3;}}
@@ -2636,7 +2704,7 @@ function skHit(sk,x,y,h,big){const K=TSK[sk];if(!K)return;const f=K.amb.fx,n=(bi
 function towerMesh(t){
   const root=new THREE.Group(),tur=new THREE.Group(),R={root,tur,lvl:t.lvl};root.position.set(t.x,0,t.y);root.userData.tower=t;
   const lvl=t.lvl,gold=lvl>=2?METP('#ffc63a',.14):MET('#d9a43a'),acc=skAcc(t),skn=t.skin&&TSK[t.skin]?TSK[t.skin]:null;
-  const gm=GLBM['t_'+t.type+(lvl+1)];if(gm&&gm.ready&&!gm.lit){gm.lit=1;gm.scene.traverse(o=>{if(o.isMesh&&o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.color)m.color.multiplyScalar(1.3);if(m.emissive&&m.map){m.emissive.setRGB(.12,.12,.12);m.emissiveMap=m.map;}m.needsUpdate=true;});}});}
+  const gm=GLBM['t_'+t.type+(lvl+1)];if(!gm||!gm.ready){needModel('t_'+t.type+(lvl+1));R.pend='t_'+t.type+(lvl+1);}if(gm&&gm.ready&&!gm.lit){gm.lit=1;gm.scene.traverse(o=>{if(o.isMesh&&o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.color)m.color.multiplyScalar(1.3);if(m.emissive&&m.map){m.emissive.setRGB(.12,.12,.12);m.emissiveMap=m.map;}m.needsUpdate=true;});}});}
   if(gm&&gm.ready){const inner=gm.scene.clone(true),fw=(.98+lvl*.08)*(COLS>9?.9:1),sc=fw/gm.w;if(skn)skApply(inner,gm,t.skin);inner.scale.setScalar(sc);inner.position.set(-gm.cx*sc,-gm.y0*sc,-gm.cz*sc);
     const piv=new THREE.Group();piv.rotation.y=-.38+(V.yaw||0);piv.add(inner);root.add(piv);R.piv=piv;
     const hn=inner.getObjectByName('HEAD');if(hn&&HEADDIR[t.type+(lvl+1)]!==undefined){const hold=new THREE.Group();hold.scale.copy(inner.scale);hold.position.copy(inner.position);hold.add(hn);const hg=new THREE.Group();hg.add(hold);piv.add(hg);R.hg=hg;R.hdir=HEADDIR[t.type+(lvl+1)];}const top=gm.h*sc;R.glb=true;R.top=top;
@@ -2764,7 +2832,7 @@ function render3D(T,dt){vfxRender(dt||1/60);
     R.frost.visible=e.slowT>0&&e.frozenT<=0;if(R.frost.visible){R.frost.material=GLOWM(iceT(e.slowSk)||'#8fdcff');R.frost.material.opacity=.22+Math.sin(T*6+e.id)*.06;}
     if(e.frozenT>0){if(!R.ice){R.ice=M(SPH(),mt('icebox',()=>V.hq?STD({color:'#d6f3ff',emissive:'#3a9fd8',emissiveIntensity:.35,transparent:true,opacity:.6,roughness:.04,metalness:.1,flatShading:true,envMapIntensity:2.2}):new THREE.MeshPhongMaterial({color:'#cfefff',transparent:true,opacity:.55,shininess:100,specular:'#ffffff',flatShading:true})),0,e.r*1.1+(e.fly?.8:0),0,e.r*1.4,NC);rt.add(R.ice);}R.ice.visible=true;}else if(R.ice)R.ice.visible=false;
   }
-  if(h){const R=getMesh(h,()=>{const gm=GLBM['h'+h.type];let H;
+  if(h){const R=getMesh(h,()=>{const gm=GLBM['h'+h.type];if(!gm||!gm.ready)needModel('h'+h.type);let H;
       if(gm&&gm.ready){const g=new THREE.Group(),inner=THREE.SkeletonUtils.clone(gm.scene),sc=({knight:.82,thunder:.86,wolfm:.82,dragon:.62}[h.type]||.76)/gm.h;inner.scale.setScalar(sc);inner.position.y=-gm.y0*sc;inner.rotation.y=Math.PI/2;g.add(inner);H={g,glb:true};heroBall(h.type,inner,H);try{H.gear=heroGear(h.type,inner);}catch(e){}H.inner=inner;if(gm.clip){H.mixer=new THREE.AnimationMixer(inner);H.act=H.mixer.clipAction(gm.clip);H.act.play();H.cur=H.act;H.acts={walk:H.act};
           for(const nm of ['idle','attack','skill'])if(gm.clips&&gm.clips[nm]){const a=H.mixer.clipAction(gm.clips[nm]);if(nm!=='idle'){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;}H.acts[nm]=a;}}try{if(window.heroDress)heroDress(h.type,inner,H,gm);}catch(e){}}
       else{H=human(LOOK3['h'+h.type]?'h'+h.type:'hknight');H.g.scale.setScalar(.58);}
@@ -2793,7 +2861,7 @@ function render3D(T,dt){vfxRender(dt||1/60);
   {const eg=G.eagle;if(!V.eagleS){V.eagleS=new THREE.Sprite(new THREE.SpriteMaterial({map:V.tex.eagle,transparent:true,depthWrite:false}));V.eagleS.scale.set(.6,.6,1);V.fx.add(V.eagleS);}V.eagleS.visible=!!eg;if(eg){V.eagleS.position.set(eg.x,eg.h+Math.sin(T*9)*.08,eg.y);V.eagleS.material.rotation=-eg.ang+Math.PI/2;V.eagleS.scale.set(.6+Math.sin(T*18)*.08,.6,1);}}
   if(SKUSED.length)skPulse(T);
   for(const tw of G.towers){
-    let R=getMesh(tw,()=>towerMesh(tw));if(R.lvl!==tw.lvl){V.lv.remove(R.root);live.delete(tw);R=getMesh(tw,()=>towerMesh(tw));}
+    let R=getMesh(tw,()=>towerMesh(tw));if(R.lvl!==tw.lvl||(R.pend&&GLBM[R.pend]&&GLBM[R.pend].ready)){V.lv.remove(R.root);live.delete(tw);R=getMesh(tw,()=>towerMesh(tw));}
     {const canUp=!G.demo&&!G.over&&tw.lvl<2&&G.gold>=tUpg(tw)&&G.selected!==tw;if(canUp&&!R.upArrow){R.upArrow=new THREE.Sprite(new THREE.SpriteMaterial({map:V.tex.uparrow,depthTest:false,transparent:true}));R.upArrow.scale.set(.3,.3,1);R.upArrow.renderOrder=5;R.root.add(R.upArrow);}
      if(R.upArrow){R.upArrow.visible=canUp;R.upArrow.position.y=(R.top||1)+.28+Math.abs(Math.sin(T*3.5+tw.x))*.08;}}
     const age=G.time-tw.born,u=Math.min(1,age/.35),pop=age<.35?1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2):1;R.root.scale.setScalar(R.base*Math.max(.05,pop));
@@ -3080,7 +3148,7 @@ const SCREENS=['menu','worldScr','levels','heroScr','upgScr','shopScr','pauseScr
 function renderEndlessBtn(){const b=$('#endlessBtn');if(!b)return;const open=endlessOpen(),best=(S.endless&&S.endless.best)|0;b.classList.toggle('locked',!open);b.innerHTML=`<span>${t('endlessBtn')}</span><small style="display:block;font-size:11px;font-weight:700;opacity:.8;margin-top:2px">${open?(best?t('endlessBest',best):t('endlessGo')):t('endlessLock',ENDLESS_AT)}</small>`;}
 function showScreen(id){SCREENS.forEach(s=>$('#'+s).hidden=s!==id);$('#app').classList.toggle('in-menu',['menu','worldScr','levels','heroScr','upgScr','shopScr'].includes(id));updGems();if(id==='menu'){$('#menuStars').textContent=`${totalStars()}/${NLEV*6}`;renderChest();try{renderEndlessBtn();}catch(e){}try{window.lbRenderMini&&lbRenderMini();}catch(e){}}}
 function demoLevel(){return Math.min(S.unlocked-1,NLEV-1);}
-function toMenu(screen){closeSheets();showHint(null);newGame(demoLevel(),true);if(screen==='levels')renderLevels();showScreen(screen);}
+function toMenu(screen){closeSheets();showHint(null);ensureModels(levelModels(demoLevel(),true));ensureModels(levelModels(demoLevel(),true,'late'));newGame(demoLevel(),true);if(screen==='levels')renderLevels();showScreen(screen);}
 /* language */
 function applyLang(){
   const d=LANGS[LANG].dir;$('#app').setAttribute('dir',d);document.documentElement.setAttribute('lang',LANG);document.documentElement.setAttribute('dir',d);
@@ -3288,6 +3356,8 @@ function startLevel(i){
   if(i===9&&!startLevel.resuming&&sqLesson(i))return;
   if(!startLevel.resuming)ckClear();
   if(needMap(i)&&!startLevel.wait){startLevel.wait=1;ensureMap(i,()=>{startLevel.wait=0;startLevel(i);});return;}
+  if(!startLevel.mw&&startLevel.mwDone!==i&&!modelsReady(levelModels(i,false,startLevel.resuming?'all':'core'))){startLevel.mw=1;gateModels(i,()=>{startLevel.mw=0;startLevel.mwDone=i;startLevel(i);});return;}
+  startLevel.mwDone=null;trimModels(new Set(levelModels(i,false,'all')));ensureModels(levelModels(i,false,'late'));
   newGame(i,false);closeSheets();showScreen(null);
   for(const k in hudCache)delete hudCache[k];waveKey='';lastGold=-1;lastHeroKey='';
   buildSkills();buildTowerList();setSpeed(1);G.itemUse={};renderItemBar();refreshDailyUI();
@@ -3607,6 +3677,7 @@ const FPS={on:false,n:0,t0:0,v:0,min:99,taps:[]};
 function fpsTick(now){if(!FPS.on)return;FPS.n++;if(!FPS.t0)FPS.t0=now;if(now-FPS.t0>=1000){FPS.v=Math.round(FPS.n*1000/(now-FPS.t0));if(G&&!G.demo&&!G.paused)FPS.min=Math.min(FPS.min,FPS.v);FPS.n=0;FPS.t0=now;const el=$('#fpsBox');if(el)el.textContent=`${FPS.v} fps · min ${FPS.min} · ${V.q} · fx ${G?G.parts.length:0}`;}}
 let LOWSKIP=0;
 function frame(now){
+  if(MQ.gate){last=now;requestAnimationFrame(frame);return;}
   if(V.q==='low'&&G&&!G.demo&&now-last<30){requestAnimationFrame(frame);return;}
   /* paused game: nothing moves, so draw at ~20 fps instead of full speed (less work for the graphics chip) */
   if(G&&!G.demo&&G.paused&&now-last<48){requestAnimationFrame(frame);return;}
@@ -3624,7 +3695,7 @@ if(APP){try{APP.gameMuted&&APP.gameMuted(!audioOn());}catch(e){}STORE.adFree=!!a
   setTimeout(()=>{try{if(window.__onStore)__onStore(appCall(()=>APP.isAdFree(),false),appCall(()=>APP.removeAdsPrice(),''),false);}catch(e){}},4000);}
 applyLang();
 init3D();
-loadModels();
+ensureModels(levelModels(demoLevel(),true));ensureModels(levelModels(demoLevel(),true,'late'));
 resize();
 new ResizeObserver(resize).observe($('#stage'));
 newGame(demoLevel(),true);

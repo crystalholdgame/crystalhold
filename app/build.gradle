@@ -46,11 +46,39 @@ android {
             buildConfigField 'String', 'ADMOB_REWARDED', "\"${cfg('ADMOB_REWARDED_ID', 'ca-app-pub-4109864973183823/2342229829')}\""
             buildConfigField 'String', 'ADMOB_INTERSTITIAL', "\"${cfg('ADMOB_INTERSTITIAL_ID', 'ca-app-pub-4109864973183823/5754861222')}\""
         }
+        // --- CI test variants, never shipped ---------------------------------------------------------------
+        // r8test = exactly the release R8 settings, but debuggable so the emulator test can call the JavaScript bridge
+        // through Chrome DevTools. plain = the same without R8, to compare start-up time, memory and size.
+        // Both use Google's test ad IDs and the debug signing key.
+        r8test {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            debuggable true
+            signingConfig signingConfigs.debug
+            manifestPlaceholders = [admobAppId: TEST_APP_ID]
+            buildConfigField 'String', 'ADMOB_REWARDED', "\"${TEST_REWARDED}\""
+            buildConfigField 'String', 'ADMOB_INTERSTITIAL', "\"${TEST_INTERSTITIAL}\""
+        }
+        plain {
+            minifyEnabled false
+            debuggable true
+            signingConfig signingConfigs.debug
+            manifestPlaceholders = [admobAppId: TEST_APP_ID]
+            buildConfigField 'String', 'ADMOB_REWARDED', "\"${TEST_REWARDED}\""
+            buildConfigField 'String', 'ADMOB_INTERSTITIAL', "\"${TEST_INTERSTITIAL}\""
+        }
         debug {
             manifestPlaceholders = [admobAppId: TEST_APP_ID]
             buildConfigField 'String', 'ADMOB_REWARDED', "\"${TEST_REWARDED}\""
             buildConfigField 'String', 'ADMOB_INTERSTITIAL', "\"${TEST_INTERSTITIAL}\""
         }
+    }
+
+    // the DevTools hook (TestApp) exists only in the two CI test variants
+    sourceSets {
+        r8test { java.srcDir 'src/citest/java'; manifest.srcFile 'src/citest/AndroidManifest.xml' }
+        plain { java.srcDir 'src/citest/java'; manifest.srcFile 'src/citest/AndroidManifest.xml' }
     }
 
     buildFeatures {

@@ -232,6 +232,8 @@ def main(apk):
             ready = False
             for _ in range(120):
                 cdp.pump(1)
+                # level 10 first shows a one-time "squad gift" pop-up and only starts after "later" is pressed
+                cdp.val("(()=>{const b=document.querySelector('[data-a=\"later\"]');if(b&&b.offsetParent){b.click();return 1}return 0})()")
                 if cdp.val("typeof G!=='undefined'&&!!G&&G.L===%d&&!G.demo" % L):
                     ready = True
                     break

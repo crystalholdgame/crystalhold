@@ -19,9 +19,16 @@ echo "pid: ${PID:-none}"
 if grep -E "Process: $PKG" "$OUT/logcat.txt"; then
   echo "FAIL: crash of $PKG"; grep -A25 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -80; fail=1
 fi
-if grep -E "NoSuchMethodError|NoSuchFieldError|ClassNotFoundException|NoClassDefFoundError|VerifyError|AndroidApp\.[A-Za-z]+ is not a function" "$OUT/logcat.txt"; then
-  echo "FAIL: missing class/method after R8"; fail=1
+
+# Only look at the app's own process: other processes on the emulator (Settings, Play services) log harmless
+# ClassNotFoundException lines of their own.
+if [ -n "$PID" ]; then
+  adb logcat -d --pid="$PID" > "$OUT/app-logcat.txt"
+  if grep -E "NoSuchMethodError|NoSuchFieldError|ClassNotFoundException|NoClassDefFoundError|VerifyError|IncompatibleClassChangeError|AndroidApp\.[A-Za-z]+ is not a function" "$OUT/app-logcat.txt"; then
+    echo "FAIL: missing class/method in the app after R8"; fail=1
+  fi
+  echo "----- page console messages (chromium) -----"
+  grep -E "CONSOLE" "$OUT/app-logcat.txt" | head -30
+  echo "----- render stats lines (the game kept drawing): $(grep -c 'app_time_stats' "$OUT/app-logcat.txt") -----"
 fi
-echo "----- last lines of the app's own log -----"
-adb logcat -d --pid="${PID:-0}" 2>/dev/null | tail -40
 exit $fail

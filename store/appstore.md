@@ -35,7 +35,7 @@ Two knights and two crossbowmen hold the road where you place them and fight to 
 Green valleys, misty woods, frozen peaks, a burning volcano and the dark citadel. Every map is different, and boss battles wait at the end of each land.
 
 😊 EASY OR 🔥 HARD
-Easy mode for families, and a Hard world for experienced TD players that opens after level 60.
+Easy mode for families, and a separate Hard world for experienced TD players – open from the start.
 
 💎 Power-ups like freeze bombs, meteors and crystal shields help in the toughest battles.
 

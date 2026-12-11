@@ -1110,8 +1110,9 @@ function loadProg(){const p=S.prog[S.diff==='hard'?'hard':'easy'];while(p.stars.
 if(!S.prog){S.prog={easy:{stars:S.stars.slice(),unlocked:S.unlocked||1,sel:S.sel||0},hard:{stars:Array(NLEV).fill(0),unlocked:1,sel:0}};}
 loadProg();
 const maxUnl=()=>Math.max(S.prog.easy.unlocked||1,S.prog.hard.unlocked||1);
-/* hard mode opens from the cave on the world map once level 60 is beaten in the normal world */
-const HARD_AT=60;function hardOpen(){const u=S.diff==='hard'?(S.prog.easy.unlocked||1):(S.unlocked||1);return u>HARD_AT;}
+/* hard mode is open from the start: the cave on the world map switches to the separate Hard world (own stars and unlocked levels).
+   HARD_AT is the number of normal levels that must be beaten first (0 = none; it was 60 before 1.9.6). */
+const HARD_AT=0;function hardOpen(){const u=S.diff==='hard'?(S.prog.easy.unlocked||1):(S.unlocked||1);return u>HARD_AT;}
 if(S.diff==='hard'&&(S.prog.easy.unlocked||1)<=HARD_AT){syncProg();S.diff='easy';loadProg();}
 function switchMode(d){if(S.diff===d&&S.prog)return;syncProg();S.diff=d;loadProg();viewSel=null;curRegion=null;save();applyModeUI();
   try{if(!$('#levels').hidden)renderLevels();if(!$('#worldScr').hidden)renderWorld();}catch(e){}}

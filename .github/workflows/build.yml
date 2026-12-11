@@ -58,12 +58,67 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: gradle --no-daemon bundleRelease assembleRelease assembleDebug
 
+      - name: Check that R8 did not break the JavaScript bridge
+        run: |
+          DEXDUMP=$(ls "$ANDROID_HOME"/build-tools/*/dexdump | sort -V | tail -1)
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          echo "dexdump: $DEXDUMP"; echo "apk: $APK"
+          python3 .github/scripts/check_r8.py "$APK" "$DEXDUMP" app/src/main/java/com/crystalhold/td/MainActivity.java app/build/outputs/mapping/release/mapping.txt
+
+      - name: R8 diagnostics (only when something failed)
+        if: failure()
+        run: |
+          for f in missing_rules.txt; do
+            p=app/build/outputs/mapping/release/$f
+            if [ -f "$p" ]; then echo "===== $f"; cat "$p"; fi
+          done
+
       - name: Upload the results
         uses: actions/upload-artifact@v4
         with:
           name: crystalhold-build-${{ github.run_number }}
           path: |
             app/build/outputs/bundle/release/*.aab
+            app/build/outputs/mapping/release/mapping.txt
             app/build/outputs/apk/release/*.apk
             app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+  smoke:
+    # Starts the optimized release APK on an emulator and looks for crashes. It does not hold up the build artifact.
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Get the build
+        uses: actions/download-artifact@v4
+        with:
+          name: crystalhold-build-${{ github.run_number }}
+          path: out
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start the release APK on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash .github/scripts/smoke.sh "$(ls out/apk/release/*.apk | head -1)" smoke-out
+
+      - name: Keep the screenshot and the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ github.run_number }}
+          path: smoke-out
+          if-no-files-found: ignore

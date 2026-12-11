@@ -20,7 +20,7 @@ android {
         minSdk 24
         targetSdk 36
         versionCode Integer.parseInt(cfg('VERSION_CODE', '1'))
-        versionName cfg('VERSION_NAME', '1.9.6')
+        versionName cfg('VERSION_NAME', '1.9.7')
     }
 
     signingConfigs {
@@ -36,7 +36,11 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            // R8: removes unused code and renames the rest (smaller, less memory, fewer ANRs). The optimize file
+            // (not the old proguard-android.txt) is what turns the optimizations on; our own rules are in proguard-rules.pro.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystoreFile.exists()) signingConfig signingConfigs.release
             manifestPlaceholders = [admobAppId: cfg('ADMOB_APP_ID', 'ca-app-pub-4109864973183823~8381024567')]
             buildConfigField 'String', 'ADMOB_REWARDED', "\"${cfg('ADMOB_REWARDED_ID', 'ca-app-pub-4109864973183823/2342229829')}\""

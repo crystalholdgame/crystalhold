@@ -59,7 +59,7 @@ def health(step):
 
 class CDP:
     def __init__(self, url):
-        self.ws = create_connection(url, timeout=120)
+        self.ws = create_connection(url, timeout=120, suppress_origin=True)  # DevTools refuses a browser Origin header
         self.n = 0
         self.js_errors = []   # real exceptions in the page
         self.console_errors = []

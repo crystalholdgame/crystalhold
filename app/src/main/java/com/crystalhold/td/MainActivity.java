@@ -410,6 +410,12 @@ public class MainActivity extends ComponentActivity {
             return billing != null ? billing.pricesJson() : "{}";
         }
 
+        /** Running store discounts as JSON, e.g. {"gems_s":{"pct":50,"was":"$1.99"}}; "{}" when there are none. */
+        @JavascriptInterface
+        public String sales() {
+            return billing != null ? billing.salesJson() : "{}";
+        }
+
         @JavascriptInterface
         public String owned() {
             return billing != null ? billing.ownedJson() : "[]";

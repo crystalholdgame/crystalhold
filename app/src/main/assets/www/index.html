@@ -453,6 +453,13 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #shopScr .shop-card{padding:7px 6px;gap:2px}#shopScr .shop-card .ic img{width:54px;height:54px;border-radius:12px;display:block}#shopScr .shop-card .ic{font-size:28px}
 #shopScr .shop-card b{font-size:14px;line-height:1.1}#shopScr .shop-card .d{font-size:10.5px;min-height:0;line-height:1.25}#shopScr .shop-card button{min-width:0;width:100%;height:32px;font-size:13.5px;margin-top:2px}
 #shopScr .shop-card .himg{max-height:70px}
+.saleBar{margin:6px 10px 2px;padding:7px 12px;border-radius:14px;text-align:center;font-weight:900;font-size:14px;line-height:1.25;color:#fff;background:linear-gradient(90deg,#9b1c2c,#1f6a3a);border:1.5px solid #ffd98a;box-shadow:0 2px 10px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.shop-card{position:relative}
+.saleTag{position:absolute;top:-7px;inset-inline-start:-5px;z-index:2;padding:1px 7px;border-radius:9px;font-size:12px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ff5a5a,#c4162a);border:1px solid #ffd98a;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+s.was{opacity:.7;font-weight:700;font-size:.8em;margin-inline-end:4px;text-decoration-thickness:2px}
+.shop-card button.money,.hb.buy{white-space:nowrap}
+.shop-open.onsale{position:relative}
+.shop-open.onsale::after{content:attr(data-sale);position:absolute;top:-8px;inset-inline-end:-6px;padding:0 6px;border-radius:9px;background:#c4162a;color:#fff;font-size:11px;font-weight:900;border:1px solid #ffd98a;direction:ltr;line-height:1.5}
 #app .item-btn img{width:100%;height:100%;border-radius:10px;object-fit:cover}#app .item-btn{overflow:visible}
 #menu .mright .lang-row{flex-wrap:wrap;gap:5px}#menu .lang-row button{padding:4px 8px;font-size:12px}
 #tipCard{position:absolute;z-index:6;left:max(10px,env(safe-area-inset-left,0px));top:64px;max-width:min(360px,46vw);padding:10px 12px 6px;border-radius:16px;background:linear-gradient(180deg,rgba(40,28,18,.96),rgba(24,16,10,.96));border:2px solid var(--c);box-shadow:0 8px 24px rgba(0,0,0,.5);color:#fff;text-align:start;pointer-events:auto;transform:translateX(-12px);opacity:0;transition:transform .3s,opacity .3s}
@@ -614,6 +621,7 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
   <section class="screen scroll" id="shopScr" hidden>
     <div class="scr-head"><button class="icon-btn wood back" id="shopBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><h2 data-t="shop"></h2><b class="gem-n big">💎 <span class="gemCount">0</span></b></div>
     <p class="upg-hint" data-t="shopHint"></p>
+    <div class="saleBar" id="saleBar" hidden></div>
     <div class="shop-tip" id="shopTip" hidden></div>
     <div class="shop-grid" id="shopItems"></div>
     <div class="sec-label" data-t="heroesT"></div>
@@ -711,6 +719,7 @@ const COIN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="curre
 /* ================= i18n ================= */
 const LANGS={en:{dir:'ltr',label:'English'},es:{dir:'ltr',label:'Español'},fr:{dir:'ltr',label:'Français'},pt:{dir:'ltr',label:'Português'},de:{dir:'ltr',label:'Deutsch'},ar:{dir:'rtl',label:'العربية'}};
 const STR={
+  saleBar:['ميلاد مجيد! خصم {0}% على الجواهر والأبطال','Merry Christmas! {0}% off gems and heroes','God jul! {0} % rabatt på edelsteiner og helter'],
   trialBtn:['جرّب مجانًا مرحلة واحدة','Try free for one level','Prøv gratis ett brett'],trialLeft:['جاهز للتجربة: مرحلة واحدة','Trial ready: one level','Prøve klar: ett brett'],trialBuy:['أعجبك {0}؟ اشترِه من شاشة الأبطال لتحتفظ به!','Liked {0}? Buy him on the hero screen to keep him!','Likte du {0}? Kjøp helten for å beholde den!'],trialEnded:['انتهت التجربة','Trial ended','Prøven er over'],
   buyHero:['اشترِ','Buy','Kjøp'],unlockNow:['افتح الآن','Unlock now','Lås opp nå'],heroPack:['👑 الأبطال الستة الجدد','👑 All 6 new heroes','👑 Alle 6 nye helter'],heroPackD:['سيد الرعد، الحارس الطائر، التنين التوأم، سيد الذئاب، نجم السلة، نجم الكرة','Thunder Lord, Sky Guardian, Twin Dragon, Wolf Master, Hoop Star, Goal Star','Tordenherre, Himmelvokter, Tvillingdrage, Ulvemester, Kurvstjerne, Målstjerne'],
   paidHero:['بطل خاص','Special hero','Spesialhelt'],trialStarted:['جرّب البطل مجانًا في المرحلة التالية التي تلعبها!','Try the hero free in the next level you play!','Prøv helten gratis på neste brett du spiller!'],
@@ -3205,7 +3214,7 @@ function renderHeroes(){
   const id=viewHero,D=HEROES[id],open=heroOpen(id),owned=heroOwned(id),trial=D.paid&&!owned&&heroTrial(id),trialUsed=D.paid&&S.trial[id]===3,fit=open?heroFit(id,lv):0;
   let status;if(D.paid){status=owned?t('levelOfHero',heroLevel(S.xp[id]||0)):trial?'⏳ '+t('trialLeft'):trialUsed?t('trialEnded'):'👑 '+t('paidHero');}
   else status=open?t('levelOfHero',heroLevel(S.xp[id]||0)):'🔒 '+t('levelN',D.unlock+1);
-  let btns='';if(!owned&&(D.paid||!open)){if(D.paid&&!S.trial[id])btns+=`<button class="hb trial">${t('trialBtn')}</button>`;if(APP)btns+=`<button class="hb buy">${D.paid?t('buyHero'):t('unlockNow')} · ${heroPrice(id)}</button>`;}
+  let btns='';if(!owned&&(D.paid||!open)){if(D.paid&&!S.trial[id])btns+=`<button class="hb trial">${t('trialBtn')}</button>`;if(APP)btns+=`<button class="hb buy">${D.paid?t('buyHero'):t('unlockNow')} · ${priceHtml(HERO_SKU(id),heroPrice(id))}</button>`;}
   const sh=$('#heroShow');sh.className='hshow'+(open||D.paid?'':' locked');
   sh.innerHTML=`<img class="body" alt="" src="${heroImg(id)}"><h3>${tx(D.name)}</h3><span class="hl">${status}</span>${open&&fit?`<span class="fit ${fit>0?'good':'bad'}">${fit>0?t('fitGood'):t('fitBad')}</span>`:''}<span class="hs">${tx(D.desc)}</span><div class="sk">${D.skills.map(k=>`<span>${tx(k.name)}</span>`).join('')}</div>${btns}`;
   const tb=sh.querySelector('.trial');if(tb)tb.addEventListener('click',ev=>{ev.stopPropagation();S.trial[id]=1;S.hero=id;save();sfx('level');showHint(t('trialStarted'));setTimeout(()=>showHint(null),2500);renderHeroes();});
@@ -3519,7 +3528,15 @@ $('#dailyHud').addEventListener('click',()=>{sfx('ui');openDaily();});
 $('#waveBtn').addEventListener('click',()=>{ensureAudio();if(!G||G.demo||G.over||G.paused)return;startWave();});
 document.addEventListener('visibilitychange',()=>{if(adShowing)return;if(document.hidden){pauseGame();try{AU.ctx&&AU.ctx.suspend();}catch(e){}}else{try{if(audioOn())AU.ctx&&AU.ctx.resume();}catch(e){}}});
 /* ---- ads & purchases (only inside the Android app; window.AndroidApp is injected by the native shell) ---- */
-var STORE={adFree:false,price:'',owned:[]};let adShowing=false;const rewardCbs={};
+var STORE={adFree:false,price:'',owned:[],sales:{}};
+/* Store sales (Google Play discount offers): the app only shows what the store reports - the offer's own dates in Play Console decide when it starts and ends. */
+function escH(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function readSales(){try{const o=JSON.parse(appCall(()=>APP.sales?APP.sales():'{}','{}')||'{}');STORE.sales=o&&typeof o==='object'?o:{};}catch(e){STORE.sales={};}}
+function saleOf(id){const x=(STORE.sales||{})[id];return x&&(x.pct|0)>0?x:null;}
+function saleTag(id){const x=saleOf(id);return x?`<span class="saleTag" dir="ltr">-${x.pct|0}%</span>`:'';}
+function priceHtml(id,fb){const x=saleOf(id),p=escH((STORE.prices||{})[id]||fb);return x?`<s class="was">${escH(x.was)}</s> ${p}`:p;}
+function salePct(){return Math.max(0,...Object.values(STORE.sales||{}).map(x=>(x&&x.pct)|0));}
+function saleBanner(){const el=$('#saleBar');if(!el)return;const n=salePct();el.hidden=!n;if(n)el.innerHTML='🎄 '+escH(t('saleBar',n))+' 🎄';}let adShowing=false;const rewardCbs={};
 const bonusGold=i=>Math.round((100+5*Math.min(i,60))*(i>=39?2:1));
 const sosGold=i=>Math.round((120+7*Math.min(i,80))*(i>=39?1.5:1));
 const reviveLives=()=>G&&G.L>=39?8:5;
@@ -3530,6 +3547,7 @@ function renderStoreBtns(){
   const rb=$('#removeAdsBtn'),pb=$('#privacyBtn');
   rb.hidden=true;if(!rb.hidden)rb.textContent=t('removeAds')+(STORE.price?' · '+STORE.price:'');
   pb.hidden=!appCall(()=>APP.privacyRequired(),false);
+  const sp=salePct();['#shopBtn','#pauseShop'].forEach(q=>{const b=$(q);if(!b)return;b.classList.toggle('onsale',sp>0);if(sp>0)b.dataset.sale='-'+sp+'%';else delete b.dataset.sale;});
 }
 function audioHold(on){try{if(!AU.ctx)return;(on||!audioOn())?AU.ctx.suspend():AU.ctx.resume();}catch(e){}}
 /* reward fly-in: icons burst out of a point and fly into a counter (gems and stars into a corner wallet, gold into the HUD) */
@@ -3577,7 +3595,7 @@ function adGemsLeft(){if(S.adDay!==todayKey()){S.adDay=todayKey();S.adN=0;}retur
 function updGems(){document.querySelectorAll('.gemCount').forEach(e=>e.textContent=S.gems||0);}
 function addGems(n,show){S.gems=(S.gems||0)+n;save();updGems();if(show)banner(t('gemsGot',n),'');}
 const itemGold=()=>300+(G?Math.min(60,G.L)*10:0);
-function renderShop(){gemInit();updGems();if(APP){try{STORE.prices=JSON.parse(appCall(()=>APP.prices(),'{}')||'{}');}catch(e){}}const box=$('#shopItems');box.innerHTML='';
+function renderShop(){gemInit();updGems();if(APP){try{STORE.prices=JSON.parse(appCall(()=>APP.prices(),'{}')||'{}');}catch(e){}readSales();}const box=$('#shopItems');box.innerHTML='';saleBanner();
   for(const it of ITEMS){const c=document.createElement('div');c.className='shop-card';const own=S.inv[it.id]||0;
     c.innerHTML=`${own?`<span class="own">×${own}</span>`:''}<span class="ic">${window.ITICON&&ITICON[it.id]?`<img alt="" src="${ITICON[it.id]}">`:it.ic}</span><b>${t('it_'+it.id)}</b><span class="d">${t('it_'+it.id+'D')}</span><button>💎 ${it.cost}</button>`;
     if(shopHi===it.id)c.classList.add('hi');
@@ -3586,15 +3604,15 @@ function renderShop(){gemInit();updGems();if(APP){try{STORE.prices=JSON.parse(ap
    const h=box.querySelector('.hi');if(h)setTimeout(()=>{try{h.scrollIntoView({block:'center',inline:'center'});}catch(e){}},60);}
   const hb=$('#shopHeroes');hb.innerHTML='';S.trial=S.trial||{};
   for(const id of HORDER){const D=HEROES[id];if(!D.paid||heroOwned(id))continue;const c=document.createElement('div');c.className='shop-card hero';
-    c.innerHTML=`<img class="himg" alt="" src="${heroImg(id)}"><b>${tx(D.name)}</b><span class="d">${D.skills.map(k=>tx(k.name)).join(' · ')}</span>${!S.trial[id]?`<button class="trial">${t('trialBtn')}</button>`:''}<button class="money">${heroPrice(id)}</button>`;
+    c.innerHTML=`${saleTag(HERO_SKU(id))}<img class="himg" alt="" src="${heroImg(id)}"><b>${tx(D.name)}</b><span class="d">${D.skills.map(k=>tx(k.name)).join(' · ')}</span>${!S.trial[id]?`<button class="trial">${t('trialBtn')}</button>`:''}<button class="money">${priceHtml(HERO_SKU(id),heroPrice(id))}</button>`;
     const tb=c.querySelector('.trial');if(tb)tb.addEventListener('click',()=>{S.trial[id]=1;S.hero=id;save();sfx('level');showHint(t('trialStarted'));setTimeout(()=>showHint(null),2500);renderShop();});
     c.querySelector('.money').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.buy(HERO_SKU(id)));});hb.appendChild(c);}
-  if(HORDER.some(id=>HEROES[id].paid&&!heroOwned(id))){const c=document.createElement('div');c.className='shop-card hero pack';c.innerHTML=`<span class="ic">👑</span><b>${t('heroPack')}</b><span class="d">${t('heroPackD')}</span><button class="money">${(STORE.prices||{})[PACK_SKU]||'149 kr'}</button>`;c.querySelector('.money').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.buy(PACK_SKU));});hb.appendChild(c);}
+  if(HORDER.some(id=>HEROES[id].paid&&!heroOwned(id))){const c=document.createElement('div');c.className='shop-card hero pack';c.innerHTML=`${saleTag(PACK_SKU)}<span class="ic">👑</span><b>${t('heroPack')}</b><span class="d">${t('heroPackD')}</span><button class="money">${priceHtml(PACK_SKU,'149 kr')}</button>`;c.querySelector('.money').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.buy(PACK_SKU));});hb.appendChild(c);}
   const gb=$('#shopGems');gb.innerHTML='';const left=adGemsLeft();
   const ad=document.createElement('div');ad.className='shop-card';ad.innerHTML=`<span class="ic">🎬</span><b>${t('adGems',AD_GEMS)}</b><span class="d">${left?t('adGemsLeft',left):t('adGemsNone')}</span><button>${t('adGems',AD_GEMS)}</button>`;
   ad.hidden=true;const ab=ad.querySelector('button');ab.disabled=!left||!APP;ab.addEventListener('click',()=>{if(!adGemsLeft())return;ab.disabled=true;watchAd('gems',ok=>{if(ok){S.adN=(S.adN||0)+1;addGems(AD_GEMS,false);sfx('coin');}renderShop();});});gb.appendChild(ad);
   if(APP)for(const pk of GEMPACKS){const pr=(STORE.prices||{})[pk.id]||'';const c=document.createElement('div');c.className='shop-card';
-    c.innerHTML=`<span class="ic">${pk.ic}</span><b>${t('gemPack',pk.n)}</b><span class="d"></span><button class="money">${pr||t('buyN')}</button>`;
+    c.innerHTML=`${saleTag(pk.id)}<span class="ic">${pk.ic}</span><b>${t('gemPack',pk.n)}</b><span class="d"></span><button class="money">${priceHtml(pk.id,t('buyN'))}</button>`;
     c.querySelector('button').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.buy(pk.id));});gb.appendChild(c);}
   if(window.__IOS&&APP&&APP.restore){const c=document.createElement('div');c.className='shop-card';c.innerHTML=`<span class="ic">↺</span><b>${t('restoreBuys')}</b><span class="d"></span><button>${t('restoreBuys')}</button>`;c.querySelector('button').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.restore());});gb.appendChild(c);}
 }
@@ -3636,7 +3654,7 @@ function maybeInterstitial(){return; /* removed (Dec 2026): no ads between level
   adShowing=true;audioHold(true);if(!appCall(()=>{APP.interstitial();return true;},false)){adShowing=false;audioHold(false);}
 }
 __bs(4);window.__onInterDone=function(){adShowing=false;audioHold(false);};
-window.__onStore=function(adFree,price,fresh){const was=STORE.adFree;STORE.adFree=!!adFree;STORE.price=price||'';try{STORE.prices=JSON.parse(appCall(()=>APP.prices(),'{}')||'{}');STORE.owned=JSON.parse(appCall(()=>APP.owned(),'[]')||'[]');}catch(e){}window.__onGems();if(!$('#heroScr').hidden)renderHeroes();if(!$('#shopScr').hidden)renderShop();renderStoreBtns();if(STORE.adFree&&!was&&fresh)banner(t('adFreeThanks'),'');if(!$('#levels').hidden)renderInfo();};
+window.__onStore=function(adFree,price,fresh){const was=STORE.adFree;STORE.adFree=!!adFree;STORE.price=price||'';try{STORE.prices=JSON.parse(appCall(()=>APP.prices(),'{}')||'{}');STORE.owned=JSON.parse(appCall(()=>APP.owned(),'[]')||'[]');}catch(e){}readSales();window.__onGems();if(!$('#heroScr').hidden)renderHeroes();if(!$('#shopScr').hidden)renderShop();renderStoreBtns();if(STORE.adFree&&!was&&fresh)banner(t('adFreeThanks'),'');if(!$('#levels').hidden)renderInfo();};
 function offerRevive(){
   G.paused=true;closeSheets();
   $('#reviveScr').querySelector('p').textContent=STORE.adFree?t('reviveSFree'):reviveGold()?t('reviveS2',reviveLives(),reviveGold()):t('reviveS');
@@ -3691,7 +3709,7 @@ function frame(now){
 }
 if(APP){try{APP.gameMuted&&APP.gameMuted(!audioOn());}catch(e){}STORE.adFree=!!appCall(()=>APP.isAdFree(),false);STORE.price=appCall(()=>APP.removeAdsPrice(),'')||'';
   /* purchases restored by the app before the page was ready must still unlock the heroes at start (the store callback may have fired too early) */
-  try{STORE.owned=JSON.parse(appCall(()=>APP.owned(),'[]')||'[]');STORE.prices=JSON.parse(appCall(()=>APP.prices(),'{}')||'{}');}catch(e){}
+  try{STORE.owned=JSON.parse(appCall(()=>APP.owned(),'[]')||'[]');STORE.prices=JSON.parse(appCall(()=>APP.prices(),'{}')||'{}');}catch(e){}readSales();
   /* ask again a few seconds after start, in case Google Play answered late */
   setTimeout(()=>{try{if(window.__onStore)__onStore(appCall(()=>APP.isAdFree(),false),appCall(()=>APP.removeAdsPrice(),''),false);}catch(e){}},4000);}
 applyLang();

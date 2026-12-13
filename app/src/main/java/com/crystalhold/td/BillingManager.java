@@ -57,6 +57,9 @@ class BillingManager implements PurchasesUpdatedListener {
     private volatile boolean adFree;
     private final Map<String, ProductDetails> details = new HashMap<>();
     private final Map<String, String> prices = new HashMap<>();
+    /** Running Google Play discount offers by product id: {"pct":50,"was":"$4.99"}. Filled from the store only, no date in the app. */
+    private final Map<String, JSONObject> sales = new HashMap<>();
+    private final Map<String, String> saleTokens = new HashMap<>();
     private final Set<String> consuming = new HashSet<>();
     private final Set<String> owned = new HashSet<>();
     private boolean connecting;
@@ -94,6 +97,15 @@ class BillingManager implements PurchasesUpdatedListener {
         return new JSONObject(prices).toString();
     }
 
+    /** Running store discounts, e.g. {"gems_s":{"pct":50,"was":"$1.99"}}; "{}" when there are none. */
+    synchronized String salesJson() {
+        JSONObject out = new JSONObject();
+        try {
+            for (Map.Entry<String, JSONObject> e : sales.entrySet()) out.put(e.getKey(), e.getValue());
+        } catch (Exception ignored) { }
+        return out.toString();
+    }
+
     /** Gems bought but not yet given to the game. Returns them once and resets the counter. */
     synchronized int takeGems() {
         int n = prefs.getInt("pending_gems", 0);
@@ -127,8 +139,10 @@ class BillingManager implements PurchasesUpdatedListener {
     }
 
     void refresh() {
-        if (client.isReady()) queryOwned();
-        else connect();
+        if (client.isReady()) {
+            queryOwned();
+            queryProducts(); // a store sale can start or end while the app is in the background
+        } else connect();
     }
 
     private void queryProducts() {
@@ -140,14 +154,64 @@ class BillingManager implements PurchasesUpdatedListener {
             List<ProductDetails> got = res.getProductDetailsList();
             if (got == null) return;
             synchronized (this) {
+                sales.clear();
+                saleTokens.clear();
                 for (ProductDetails d : got) {
                     details.put(d.getProductId(), d);
                     ProductDetails.OneTimePurchaseOfferDetails offer = d.getOneTimePurchaseOfferDetails();
                     if (offer != null) prices.put(d.getProductId(), offer.getFormattedPrice());
+                    noteSale(d);
                 }
             }
             notifyGame(false);
         });
+    }
+
+    /**
+     * A running Google Play discount offer for this product (e.g. a holiday sale), if the store reports one: remembers its
+     * percentage, the old price for the strike-through, and the offer token the purchase must carry. Nothing here looks at the
+     * date - the offer's own start and end in Play Console decide, and the next product query drops it when it has ended.
+     * Must be called inside synchronized (this).
+     */
+    private void noteSale(ProductDetails d) {
+        try {
+            List<ProductDetails.OneTimePurchaseOfferDetails> all = d.getOneTimePurchaseOfferDetailsList();
+            if (all == null) return;
+            ProductDetails.OneTimePurchaseOfferDetails sale = null, base = null;
+            for (ProductDetails.OneTimePurchaseOfferDetails o : all) {
+                if (o.getPreorderDetails() != null || o.getRentalDetails() != null) continue;
+                Long full = o.getFullPriceMicros(); // null for offers without a discount
+                long now = o.getPriceAmountMicros();
+                if (full != null && now > 0 && full > now) {
+                    if (sale == null || now < sale.getPriceAmountMicros()) sale = o;
+                } else if (base == null) {
+                    base = o;
+                }
+            }
+            if (sale == null) return;
+            long full = sale.getFullPriceMicros();
+            int pct = Math.round(100f * (full - sale.getPriceAmountMicros()) / full);
+            String token = sale.getOfferToken();
+            if (pct < 1 || pct > 99 || token == null || token.isEmpty()) return;
+            JSONObject j = new JSONObject();
+            j.put("pct", pct);
+            j.put("was", base != null ? base.getFormattedPrice() : formatMicros(full, sale.getPriceCurrencyCode()));
+            sales.put(d.getProductId(), j);
+            saleTokens.put(d.getProductId(), token);
+            prices.put(d.getProductId(), sale.getFormattedPrice());
+        } catch (Exception ignored) {
+            // a store response we do not understand just means no sale is shown
+        }
+    }
+
+    private static String formatMicros(long micros, String currencyCode) {
+        try {
+            java.text.NumberFormat f = java.text.NumberFormat.getCurrencyInstance();
+            f.setCurrency(java.util.Currency.getInstance(currencyCode));
+            return f.format(micros / 1_000_000.0);
+        } catch (Exception e) {
+            return (micros / 1_000_000.0) + " " + currencyCode;
+        }
     }
 
     private static QueryProductDetailsParams.Product product(String id) {
@@ -182,18 +246,22 @@ class BillingManager implements PurchasesUpdatedListener {
             return;
         }
         ProductDetails d;
+        String token;
         synchronized (this) {
             d = details.get(id);
+            token = saleTokens.get(id);
         }
         if (d == null) {
             connect();
             return;
         }
+        BillingFlowParams.ProductDetailsParams.Builder pb = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d);
+        if (token != null) pb.setOfferToken(token); // buying at the sale price: the purchase must name the discount offer
         BillingFlowParams params = BillingFlowParams.newBuilder()
-                .setProductDetailsParamsList(Collections.singletonList(
-                        BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d).build()))
+                .setProductDetailsParamsList(Collections.singletonList(pb.build()))
                 .build();
-        client.launchBillingFlow(activity, params);
+        BillingResult launched = client.launchBillingFlow(activity, params);
+        if (launched.getResponseCode() != BillingClient.BillingResponseCode.OK) queryProducts(); // e.g. the sale ended a moment ago
     }
 
     @Override

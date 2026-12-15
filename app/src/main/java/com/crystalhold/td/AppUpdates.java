@@ -22,14 +22,13 @@ import com.google.android.play.core.install.model.UpdateAvailability;
  * "Update?" window; the download runs in the background while the player keeps playing, and the game then
  * shows a small "Update ready - tap to restart" button. Asked at most once a day.
  *
- * Required update (1.9.9): when a player has been on an old version for FORCE_AFTER_DAYS days while a newer one was
- * available, or when the release was marked priority 4-5 in Play, Play's full-screen "immediate" update is used instead:
- * the game does not start until the update is installed. Declining closes the game. Both rules are Play's own data,
- * nothing here can be switched on from inside the game.
+ * Required update (from 1.9.9): only for a release that was published with Play update priority 4-5. Play's full-screen
+ * "immediate" update is then used instead: the game does not start until the update is installed. Declining closes the
+ * game. Releases with a lower priority stay optional, so a required update is decided per release when it is published.
+ * It can only force players whose installed version already contains this code (1.9.9 and later).
  */
 class AppUpdates {
     private static final long DAY = 24L * 3600 * 1000;
-    private static final int FORCE_AFTER_DAYS = 30; // an available update that was ignored this long becomes required
     private static final int FORCE_PRIORITY = 4;    // Play update priority 0-5 (set when the release is published)
     private boolean forcing;
     private final ComponentActivity activity;
@@ -92,8 +91,7 @@ class AppUpdates {
     }
 
     private static boolean mustUpdate(AppUpdateInfo info) {
-        Integer days = info.clientVersionStalenessDays();
-        return info.updatePriority() >= FORCE_PRIORITY || (days != null && days >= FORCE_AFTER_DAYS);
+        return info.updatePriority() >= FORCE_PRIORITY;
     }
 
     private void startRequired(AppUpdateInfo info) {

@@ -1529,6 +1529,9 @@ function makeWave(lv,w,N){
   if(w>=5||(L>=2&&w>=2))add('orc',1+Math.floor(w/4)+Math.floor(L/2),1.5);
   if(L>=3&&w>=3)add('slime',1+Math.floor(w/3),1);
   if(L>=2&&w>=4)add('shaman',1+Math.floor(w/5),1.3);
+  /* Healer Monk in the campaign (1.9.9): Hard from level 1 in every wave from wave 3, Easy from level 7 in every 2nd wave; one more on boss waves, and a third on late Hard levels. Endless is untouched */
+  {const hd=S.diff==='hard',bw=(lv.boss&&w%5===0&&w<N)||w===N,on=hd?w>=3:(i>=6&&w>=2&&(w%2===0||w===N));
+   if(on)add('monk',Math.min(3,1+(bw?1:0)+(hd&&i>=40&&w>=5?1:0)),1.6,true);}
   if(i>=15&&w>=4)add('troll',1+Math.floor(w/5)+Math.floor(i/40),1.8);
   if(i>=35&&w>=5)add('darkknight',1+Math.floor(w/6)+Math.floor(i/50),1.6);
   const fm=1/Math.sqrt(Math.max(1,F.length));F.forEach((f,k)=>{if(w<2+k*2)return;if(f==='frog')add('frog',(2+w*.7)*(i<10?.6:1)*fm,.5);else if(f==='icewolf')add('icewolf',(2+w*.55)*fm,.3);else if(f==='direwolf'){add('direwolf',1+Math.floor(w/5),1.4);add('wolf',(2+w*.5)*fm,.25);}else if(f==='drake')add('drake',Math.max(1,Math.round((1+w/4)*fm)),1.2);});
@@ -1563,10 +1566,13 @@ function bossSlam(e,dt,stop){if(e.holdT>0)e.holdT-=dt;if(stop)return;const ez=G.
     if(G.decals.length>24)G.decals.shift();G.decals.push({x:e.x,y:e.y,r:.9,life:6});
     for(let k=0;k<n;k++){const m=spawnEnemy(mt,Math.max(0,e.d-.25-k*.3),e.pi);if(m){m.minion=1;burst(m.x,m.y,mt==='sorcm'?'#7aff9a':'#c8a070',8,2.4,.08,.4,.2);}}
     if(!ez)for(const t of G.towers)if(Math.hypot(t.x-e.x,t.y-e.y)<1.8){t.stunT=1.5;ringFx(t.x,t.y,'#ffffff',.1,.6,.4,.05);}}}
+/* 1.9.9 balance: one HP factor per block of 10 levels (Easy / Hard), blended between blocks, on top of the per-level tables; set from the bot tests in tools/balance */
+const EZB=[1.31,1.15,.93,.94,1.08,.98,.88,1.02,1.06,.9],HDB=[1.64,1.1,1.34,1.07,.79,.75,.72,.57,.49,.66],HBOSS=1.95;
+const bandK=(T,i)=>{const x=Math.max(0,Math.min(9,i/10-.5)),a=Math.floor(x),b=Math.min(9,a+1);return T[a]+(T[b]-T[a])*(x-a);};
 function spawnEnemy(type,d=-2,pi=0){
   const b=ENEMIES[type],lv=G.lv,w=Math.max(1,G.wave),i=G.L;
   let m=(1+WA*(w-1)+WB*(w-1)*(w-1))*lv.hp;if(b.boss)m=lv.endless?(1+.07*(w-1)+.003*(w-1)*(w-1))*lv.hp:(1+.04*(w-1))*lv.hp*1.05;
-  if(hasMod('elite'))m*=1.2;m*=playerPow();if(G.assist)m*=.75;if(G.easy)m*=BAL.ezHp*((window.EZT&&EZT[G.L])||1)*(b.fly?.65:1);else if(!G.demo&&!G.assist&&window.HDT)m*=HDT[G.L]||1;m*=1-.1*(G.paths.length-1);if(pi<G.paths.length)m*=Math.min(1,Math.max(.5,G.paths[pi].total/18));if(hasMod('swarm')&&!b.boss)m*=.7;if(G.demo)m=1;
+  if(b.healer&&!lv.endless)m*=Math.min(1,.4+i/45);if(hasMod('elite'))m*=1.2;m*=playerPow();if(G.assist)m*=.75;if(G.easy)m*=BAL.ezHp*((window.EZT&&EZT[G.L])||1)*(b.fly?.65:1)*(lv.endless?1:bandK(EZB,G.L));else if(!G.demo&&!G.assist&&window.HDT)m*=(HDT[G.L]||1)*(lv.endless?1:bandK(HDB,G.L)*(b.boss?HBOSS:1));m*=1-.1*(G.paths.length-1);if(pi<G.paths.length)m*=Math.min(1,Math.max(.5,G.paths[pi].total/18));if(hasMod('swarm')&&!b.boss)m*=.7;if(G.demo)m=1;
   const gm=(1+.03*Math.min(i,60))*goldK(i)*(hasMod('scarce')?.75:1)*(hasMod('elite')?1.15:1);
   if(pi>=G.paths.length)pi=0;const p=posAt(d,pi);
   const e={id:G.nextId++,pi,type,hp:b.hp*m,maxHp:b.hp*m,shield:(b.shield||0)*m,maxShield:(b.shield||0)*m,sp:b.sp*(hasMod('swift')?1.2:1),armor:b.armor+(hasMod('armored')?3:0),gold:Math.max(1,Math.round(b.gold*gm)),lives:b.lives,r:b.r,fly:!!b.fly,regen:(b.regen||0)+(hasMod('regen')?.015:0),
@@ -2592,7 +2598,7 @@ function monkVis(R,e,T){const k=R.healing>0?Math.min(1,Math.sin(Math.PI*Math.max
   if(k>0&&!R.rib&&R.root){R.rib=monkRibbons();R.rib.userData.s0=R.innerS*R.sc;R.root.add(R.rib);}
   if(R.rib)R.rib.update(k,T);}
 function monkPulse(e){for(const o of G.enemies){if(o===e||o.dead||o.hp>=o.maxHp||Math.hypot(o.x-e.x,o.y-e.y)>MONK.r)continue;
-    o.hp=Math.min(o.maxHp,o.hp+o.maxHp*MONK.heal);ringFx(o.x,o.y,'#ffd23a',.12,.5,.55,.045);burst(o.x,o.y,'#ffe066',3,1,.06,.55,.5);}
+    o.hp=Math.min(o.maxHp,o.hp+o.maxHp*MONK.heal*(G.easy&&!G.lv.endless?.6:1));ringFx(o.x,o.y,'#ffd23a',.12,.5,.55,.045);burst(o.x,o.y,'#ffe066',3,1,.06,.55,.5);}
 }
 function monkTick(e,dt,stop){if(e.holdT>0)e.holdT-=dt;
   if(e.cast>0){e.cast-=dt;e.pulseT-=dt;if(e.pulseT<=0&&e.pulses>0){e.pulses--;e.pulseT=.55;monkPulse(e);}if(e.cast<=0)e.cd=MONK.cd;return;}

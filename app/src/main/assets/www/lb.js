@@ -177,9 +177,12 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-lb]'
   else if(a==='info')info();else if(a==='eye')eye();else if(a==='all')openFull();else if(a==='top'){tab='w';openFull();}else if(a==='close')document.getElementById('lbFull').hidden=true;
   else if(a==='name')changeName();else if(a==='del')del();});
 
-/* ---------- store review prompt: after level 3 with 3 stars, then level 10, then level 60 ---------- */
+/* ---------- store review prompt (only right after a win, never after a loss; Google decides if the window really shows):
+   after level 3 with 2+ stars, when the player comes back on a later day and wins again (a sign he likes the game), then level 10, then level 60 ---------- */
 window.lbReview=function(L,stars,win){try{if(!win||!window.AndroidApp||!AndroidApp.requestReview)return;S.rv=S.rv||{};
-  var key=(L===2&&stars>=3)?'a':L===9?'b':L===59?'c':null;if(!key||S.rv[key])return;S.rv[key]=1;save();setTimeout(function(){try{AndroidApp.requestReview();}catch(e){}},1400);}catch(e){}};
+  var today=typeof dayKey==='function'?dayKey():'';if(today&&!S.rv.d0){S.rv.d0=today;}
+  var key=(L===2&&stars>=2)?'a':(L===9)?'b':(L===59)?'c':(S.rv.d0&&today&&today!==S.rv.d0&&L>=1)?'r':null;
+  if(!key||S.rv[key])return;S.rv[key]=1;save();setTimeout(function(){try{AndroidApp.requestReview();}catch(e){}},1400);}catch(e){}};
 window.addEventListener('online',function(){try{lbSync();}catch(e){}});
 /* lb.js loads after the menu is first shown: draw the leaderboard now (and again shortly, once the app bridge is ready). */
 function firstShow(){try{var m=document.getElementById('menu');if(m&&!m.hidden)window.lbRenderMini();}catch(e){}}

@@ -1567,6 +1567,8 @@ function bossSlam(e,dt,stop){if(e.holdT>0)e.holdT-=dt;if(stop)return;const ez=G.
     for(let k=0;k<n;k++){const m=spawnEnemy(mt,Math.max(0,e.d-.25-k*.3),e.pi);if(m){m.minion=1;burst(m.x,m.y,mt==='sorcm'?'#7aff9a':'#c8a070',8,2.4,.08,.4,.2);}}
     if(!ez)for(const t of G.towers)if(Math.hypot(t.x-e.x,t.y-e.y)<1.8){t.stunT=1.5;ringFx(t.x,t.y,'#ffffff',.1,.6,.4,.05);}}}
 /* 1.9.9 balance: one HP factor per block of 10 levels (Easy / Hard), blended between blocks, on top of the per-level tables; set from the bot tests in tools/balance */
+const HDK=.85; /* Hard campaign: all enemies -15% HP, compensates the weaker Layla (1.9.9) so Hard stays ~30-35% */
+const EZK=1.2; /* Easy campaign: all enemies +20% HP (1.9.9, owner request); Endless unchanged */
 const EZB=[1.31,1.15,.93,.94,1.08,.98,.88,1.55,1.06,.9],HDB=[1.32,.87,1.06,.77,.61,.58,.7,.48,.48,.56],HBOSS=2.2;
 /* Easy: per-level corrections (level index -> HP factor) on top of EZB, for levels that the block factor alone leaves too easy or unwinnable */
 const EZX={70:1.28,71:1.03,72:1.22,73:.97,74:1.05,75:.55,76:1.15,77:.85,78:.7,79:.68};
@@ -1574,7 +1576,7 @@ const bandK=(T,i)=>{const x=Math.max(0,Math.min(9,i/10-.5)),a=Math.floor(x),b=Ma
 function spawnEnemy(type,d=-2,pi=0){
   const b=ENEMIES[type],lv=G.lv,w=Math.max(1,G.wave),i=G.L;
   let m=(1+WA*(w-1)+WB*(w-1)*(w-1))*lv.hp;if(b.boss)m=lv.endless?(1+.07*(w-1)+.003*(w-1)*(w-1))*lv.hp:(1+.04*(w-1))*lv.hp*1.05;
-  if(b.healer&&!lv.endless)m*=Math.min(1,.4+i/45);if(hasMod('elite'))m*=1.2;m*=playerPow();if(G.assist)m*=.75;if(G.easy)m*=BAL.ezHp*((window.EZT&&EZT[G.L])||1)*(b.fly?.65:1)*(lv.endless?1:bandK(EZB,G.L)*(EZX[G.L]||1));else if(!G.demo&&!G.assist&&window.HDT)m*=(HDT[G.L]||1)*(lv.endless?1:bandK(HDB,G.L)*(b.boss?HBOSS:1));m*=1-.1*(G.paths.length-1);if(pi<G.paths.length)m*=Math.min(1,Math.max(.5,G.paths[pi].total/18));if(hasMod('swarm')&&!b.boss)m*=.7;if(G.demo)m=1;
+  if(b.healer&&!lv.endless)m*=Math.min(1,.4+i/45);if(hasMod('elite'))m*=1.2;m*=playerPow();if(G.assist)m*=.75;if(G.easy)m*=BAL.ezHp*((window.EZT&&EZT[G.L])||1)*(b.fly?.65:1)*(lv.endless?1:bandK(EZB,G.L)*(EZX[G.L]||1)*EZK);else if(!G.demo&&!G.assist&&window.HDT)m*=(HDT[G.L]||1)*(lv.endless?1:bandK(HDB,G.L)*(b.boss?HBOSS:1)*HDK);m*=1-.1*(G.paths.length-1);if(pi<G.paths.length)m*=Math.min(1,Math.max(.5,G.paths[pi].total/18));if(hasMod('swarm')&&!b.boss)m*=.7;if(G.demo)m=1;
   const gm=(1+.03*Math.min(i,60))*goldK(i)*(hasMod('scarce')?.75:1)*(hasMod('elite')?1.15:1);
   if(pi>=G.paths.length)pi=0;const p=posAt(d,pi);
   const e={id:G.nextId++,pi,type,hp:b.hp*m,maxHp:b.hp*m,shield:(b.shield||0)*m,maxShield:(b.shield||0)*m,sp:b.sp*(hasMod('swift')?1.2:1),armor:b.armor+(hasMod('armored')?3:0),gold:Math.max(1,Math.round(b.gold*gm)),lives:b.lives,r:b.r,fly:!!b.fly,regen:(b.regen||0)+(hasMod('regen')?.015:0),
@@ -1818,7 +1820,7 @@ function updateProjs(dt){
       if(p.tgt&&p.tgt.dead)p.tgt=null;
       if(p.tgt){const dx=p.tgt.x-p.x,dy=p.tgt.y-p.y,dd=Math.hypot(dx,dy);
         if(dd<p.tgt.r+.1+p.sp*dt){
-          if(p.k==='magic')explode2(p.tgt.x,p.tgt.y,.5,p.dmg,{src:p.src||'fire',col:p.col,chain:p.src==='shock'?2:0,slow:p.src==='ice'?.35:0});
+          if(p.k==='magic')explode2(p.tgt.x,p.tgt.y,.5,p.dmg,{src:p.src||'fire',col:p.col,chain:0,only:p.src==='shock'?p.tgt:null,slow:p.src==='ice'?.35:0});
           else{if(p.sq)p.sq.dealt+=Math.min(p.dmg,p.tgt.hp);hurt(p.tgt,p.dmg,p.k==='spear'?'energy':'phys',{crit:p.crit,src:p.k==='spear'?'bolt':p.jav?'jav':'arrow',byHero:!!p.hero});debris(p.x,p.y,'#c9b38a',p.k==='spear'?5:2,1.4,p.tgt.fly?.85:.4);burst(p.x,p.y,'#ffe9a8',p.k==='spear'?8:4,2.4,.07,.25,p.tgt.fly?.85:.4);if(p.sk)skHit(p.sk,p.x,p.y,p.tgt.fly?.85:.4,false);}
           p.dead=true;continue;}
         p.vx=dx/dd*p.sp;p.vy=dy/dd*p.sp;}
@@ -1846,7 +1848,7 @@ function updateProjs(dt){
   for(const p of G.projs)if(p.k==='rain'){if(p.t>0)p.t-=dt;else{p.stuck+=dt;if(p.stuck>.8)p.dead=true;}}
   G.projs=G.projs.filter(p=>!p.dead);
 }
-function explode2(x,y,rad,dmg,o={}){const col=o.col||'#ffb04a';let first=null;for(const e of G.enemies){if(e.dead)continue;if(Math.hypot(e.x-x,e.y-y)<=rad+e.r){if(!first)first=e;hurt(e,dmg,'energy',{byHero:true,src:o.src});if(o.slow&&!e.dead&&!ENEMIES[e.type].noSlow){e.slowF=Math.max(e.slowF,o.slow);e.slowT=Math.max(e.slowT,1.5);}}}
+function explode2(x,y,rad,dmg,o={}){const col=o.col||'#ffb04a';let first=null;for(const e of G.enemies){if(e.dead||(o.only&&e!==o.only))continue;if(Math.hypot(e.x-x,e.y-y)<=rad+e.r){if(!first)first=e;hurt(e,dmg,'energy',{byHero:true,src:o.src});if(o.slow&&!e.dead&&!ENEMIES[e.type].noSlow){e.slowF=Math.max(e.slowF,o.slow);e.slowT=Math.max(e.slowT,1.5);}}}
   burst(x,y,col,8,2.5,.1,.35,.45);flashFx(x,y,.6,col,.12,.45);if(o.src==='ice')snowFx(x,y,5,.3,.8,.12);
   if(o.chain&&first){let cur=first;const hits=[first];for(let k=0;k<o.chain;k++){let nx=null,nd=1.5;for(const e of G.enemies){if(e.dead||hits.includes(e))continue;const d=Math.hypot(e.x-cur.x,e.y-cur.y);if(d<nd){nd=d;nx=e;}}if(!nx)break;hits.push(nx);G.bolts.push({pts:[[cur.x,cur.y,.5],[nx.x,nx.y,nx.fly?.85:.45]],life:.15});hurt(nx,dmg*(.6-k*.2),'energy',{byHero:true,src:'shock'});cur=nx;}}}
 /* hero */
@@ -1968,6 +1970,7 @@ __bs(4);function updateNewHeroFx(dt){const h=G.hero;if(!h||G.demo&&false)return;
   if(h.extra)h.extra=h.extra.filter(p=>p.life>0);
 }
 function skillFlash(h,col,x,y){try{const prem=HEROES[h.type].paid;ringFx(h.x,h.y,col,.15,prem?2.2:1.5,.55,.08);burst(h.x,h.y,col,prem?26:14,3.4,.1,.6,.6);lightFlash(h.x,h.y,col,prem?2.6:1.6);if(prem){shakeIt(.18);if(x!==undefined){ringFx(x,y,col,.15,1.6,.5,.08);flashFx(x,y,1.3,col,.2,.3);}}}catch(e){}}
+const CHAIN_N=5; /* Layla: Chain Lightning hits up to 5 monsters (was 8); her normal attack hits 1 (was 1 + splash + 2 jumps) - 1.9.9 */
 function useSkill(i){
   ensureAudio();if(!G||G.demo||G.over||G.paused)return;const h=G.hero,sk=HEROES[h.type].skills[i];
   if(h.dead||h.cd[i]>0)return;
@@ -1976,7 +1979,7 @@ function useSkill(i){
   if(HEROES[h.type].paid){newSkill(h,sk,sc);return;}
   if(sk.id==='whirl'){h.whirlT=1.6;h.whirlTick=0;ringFx(h.x,h.y,'#ffd98a',.2,1.3,.4);sfx('whirl',h.x);}
   if(sk.id==='cry'){for(const e of G.enemies)if(!e.dead&&!e.fly&&Math.hypot(e.x-h.x,e.y-h.y)<2.4)e.stunT=Math.max(e.stunT,2.5);for(const tw of G.towers)if(Math.hypot(tw.x-h.x,tw.y-h.y)<3.2){tw.buffT=6;ringFx(tw.x,tw.y,'#ffb36b',.1,.7,.5);}h.hp=Math.min(h.maxHp,h.hp+h.maxHp*.35);ringFx(h.x,h.y,'#ffb36b',.2,2.4,.6,.1);shakeIt(.2);sfx('cry',h.x);banner(t('cryT'),t('cryS'));}
-  if(sk.id==='chain'){let cur={x:h.x,y:h.y},prev=[h.x,h.y,.9];const hits=[];for(let k=0;k<8;k++){let nx=null,nd=k?1.9:3.4;for(const e of G.enemies){if(e.dead||hits.includes(e))continue;const d=Math.hypot(e.x-cur.x,e.y-cur.y);if(d<nd){nd=d;nx=e;}}if(!nx)break;hits.push(nx);const pt=[nx.x,nx.y,nx.fly?.85:.45];G.bolts.push({pts:[prev,pt],life:.25});hurt(nx,72*sc*Math.pow(.9,k),'energy',{byHero:true,src:'shock'});nx.stunT=Math.max(nx.stunT,.5);ringFx(nx.x,nx.y,'#d6c4ff',.1,.6,.3,.06);prev=pt;cur=nx;}lightFlash(h.x,h.y,'#b9a3ff',3);sfx('zap',h.x);if(!hits.length)h.cd[i]=1;}
+  if(sk.id==='chain'){let cur={x:h.x,y:h.y},prev=[h.x,h.y,.9];const hits=[];for(let k=0;k<CHAIN_N;k++){let nx=null,nd=k?1.9:3.4;for(const e of G.enemies){if(e.dead||hits.includes(e))continue;const d=Math.hypot(e.x-cur.x,e.y-cur.y);if(d<nd){nd=d;nx=e;}}if(!nx)break;hits.push(nx);const pt=[nx.x,nx.y,nx.fly?.85:.45];G.bolts.push({pts:[prev,pt],life:.25});hurt(nx,72*sc*Math.pow(.9,k),'energy',{byHero:true,src:'shock'});nx.stunT=Math.max(nx.stunT,.5);ringFx(nx.x,nx.y,'#d6c4ff',.1,.6,.3,.06);prev=pt;cur=nx;}lightFlash(h.x,h.y,'#b9a3ff',3);sfx('zap',h.x);if(!hits.length)h.cd[i]=1;}
   if(sk.id==='surge'){h.shieldT=4;for(const tw of G.towers)if(Math.hypot(tw.x-h.x,tw.y-h.y)<3.4){tw.buffT=7;ringFx(tw.x,tw.y,'#ff9ff0',.1,.7,.5);}ringFx(h.x,h.y,'#ff9ff0',.2,3.4,.7,.12);burst(h.x,h.y,'#ffc8f8',24,3,.1,.6,.6);sfx('cry',h.x);}
   if(sk.id==='pierce'){const tg=nearestEnemy(h.x,h.y,6);const a=tg?Math.atan2(tg.y-h.y,tg.x-h.x):h.ang;h.ang=a;h.atkAnim=1,h.atkN=(h.atkN||0)+1;const ca=Math.cos(a),sa=Math.sin(a),Lr=7;
     for(const e of G.enemies){if(e.dead)continue;const dx=e.x-h.x,dy=e.y-h.y,along=dx*ca+dy*sa,off=Math.abs(-dx*sa+dy*ca);if(along>0&&along<Lr&&off<.5+e.r*.5){hurt(e,125*sc,'phys',{byHero:true,src:'arrow'});burst(e.x,e.y,'#fff0b0',6,2.5,.07,.3,e.fly?.85:.4);}}

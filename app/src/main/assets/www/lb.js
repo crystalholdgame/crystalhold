@@ -177,12 +177,19 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-lb]'
   else if(a==='info')info();else if(a==='eye')eye();else if(a==='all')openFull();else if(a==='top'){tab='w';openFull();}else if(a==='close')document.getElementById('lbFull').hidden=true;
   else if(a==='name')changeName();else if(a==='del')del();});
 
-/* ---------- store review prompt (only right after a win, never after a loss; Google decides if the window really shows):
-   after level 3 with 2+ stars, when the player comes back on a later day and wins again (a sign he likes the game), then level 10, then level 60 ---------- */
-window.lbReview=function(L,stars,win){try{if(!win||!window.AndroidApp||!AndroidApp.requestReview)return;S.rv=S.rv||{};
-  var today=typeof dayKey==='function'?dayKey():'';if(today&&!S.rv.d0){S.rv.d0=today;}
-  var key=(L===2&&stars>=2)?'a':(L===9)?'b':(L===59)?'c':(S.rv.d0&&today&&today!==S.rv.d0&&L>=1)?'r':null;
-  if(!key||S.rv[key])return;S.rv[key]=1;save();setTimeout(function(){try{AndroidApp.requestReview();}catch(e){}},1400);}catch(e){}};
+/* ---------- store review prompt (Google decides if the window really shows). Never right after a loss.
+   - after a win in level 3 (any stars), level 10 and level 60
+   - when the player comes back to the game (2nd launch or later) with 3+ levels cleared: a few seconds after the menu shows, no win needed ---------- */
+function askStore(key){try{S.rv=S.rv||{};if(S.rv[key])return false;S.rv[key]=1;save();setTimeout(function(){try{AndroidApp.requestReview();}catch(e){}},key==='r'?0:1400);return true;}catch(e){return false;}}
+window.lbReview=function(L,stars,win){try{if(!win||!window.AndroidApp||!AndroidApp.requestReview)return;
+  var key=(L===2)?'a':(L===9)?'b':(L===59)?'c':null;if(key)askStore(key);}catch(e){}};
+window.lbReviewLaunch=function(tries){try{if(!window.AndroidApp||!AndroidApp.requestReview)return;S.rv=S.rv||{};if(S.rv.r)return;
+  var cleared=0;['easy','hard'].forEach(function(m){var st=(S.prog&&S.prog[m]&&S.prog[m].stars)||[];for(var i=0;i<st.length;i++)if(st[i]>0)cleared++;});
+  if((S.rv.n||0)<2||cleared<3)return;
+  var m=document.getElementById('menu'),inGame=(typeof G!=='undefined'&&G&&!G.demo&&!G.over);
+  if(!m||m.hidden||inGame){if((tries||0)<4)setTimeout(function(){lbReviewLaunch((tries||0)+1);},6000);return;}
+  askStore('r');}catch(e){}};
+try{S.rv=S.rv||{};S.rv.n=(S.rv.n||0)+1;save();setTimeout(function(){lbReviewLaunch(0);},6000);}catch(e){}
 window.addEventListener('online',function(){try{lbSync();}catch(e){}});
 /* lb.js loads after the menu is first shown: draw the leaderboard now (and again shortly, once the app bridge is ready). */
 function firstShow(){try{var m=document.getElementById('menu');if(m&&!m.hidden)window.lbRenderMini();}catch(e){}}

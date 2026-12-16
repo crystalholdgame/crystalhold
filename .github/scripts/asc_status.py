@@ -59,3 +59,15 @@ for grp in (g or {}).get("data", []):
         a.get("name"), a.get("isInternalGroup"), a.get("hasAccessToAllBuilds"), a.get("publicLinkEnabled"),
         len((testers or {}).get("data", [])),
         [x["attributes"]["version"] for x in (builds or {}).get("data", [])]))
+
+print("\n== App Store versions (read-only) ==")
+v = api("/v1/apps/%s/appStoreVersions" % APP, **{"limit": "10"})
+for x in (v or {}).get("data", []):
+    a = x["attributes"]
+    print("version %-8s platform=%s state=%s release=%s created=%s" % (
+        a.get("versionString"), a.get("platform"), a.get("appStoreState"), a.get("releaseType"),
+        (a.get("createdDate") or "")[:16]))
+r = api("/v1/apps/%s/reviewSubmissions" % APP, **{"limit": "10"})
+for x in (r or {}).get("data", []):
+    a = x["attributes"]
+    print("submission state=%s submitted=%s platform=%s" % (a.get("state"), (a.get("submittedDate") or "")[:16], a.get("platform")))

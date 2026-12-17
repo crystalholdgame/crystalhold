@@ -3,3 +3,7 @@ Object.assign(window.XL["es"],{"Merry Christmas! {0}% off gems and heroes":"¡Fe
 Object.assign(window.XL["fr"],{"Merry Christmas! {0}% off gems and heroes":"Joyeux Noël ! {0} % de réduction sur les gemmes et les héros"});
 Object.assign(window.XL["pt"],{"Merry Christmas! {0}% off gems and heroes":"Feliz Natal! {0}% de desconto em gemas e heróis"});
 Object.assign(window.XL["de"],{"Merry Christmas! {0}% off gems and heroes":"Frohe Weihnachten! {0} % Rabatt auf Edelsteine und Helden"});
+Object.assign(window.XL["es"],{"⭐ Upgrade your towers with stars": "⭐ Mejora tus torres con estrellas", "Pick the tower you use most and upgrade it — levels get easier": "Elige la torre que más usas y mejórala: los niveles serán más fáciles"});
+Object.assign(window.XL["fr"],{"⭐ Upgrade your towers with stars": "⭐ Améliore tes tours avec les étoiles", "Pick the tower you use most and upgrade it — levels get easier": "Choisis la tour que tu utilises le plus et améliore-la : les niveaux deviennent plus faciles"});
+Object.assign(window.XL["pt"],{"⭐ Upgrade your towers with stars": "⭐ Melhore suas torres com estrelas", "Pick the tower you use most and upgrade it — levels get easier": "Escolha a torre que você mais usa e melhore-a: as fases ficam mais fáceis"});
+Object.assign(window.XL["de"],{"⭐ Upgrade your towers with stars": "⭐ Verbessere deine Türme mit Sternen", "Pick the tower you use most and upgrade it — levels get easier": "Wähle den Turm, den du am meisten nutzt, und verbessere ihn – die Level werden leichter"});

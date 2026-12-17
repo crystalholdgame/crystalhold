@@ -22,7 +22,7 @@
 #boot{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(120% 90% at 50% 40%,#2a2016,#120d08)}
 #boot .bbar{width:min(260px,60vw);height:8px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden}
 #boot .bbar i{display:block;height:100%;width:40%;border-radius:8px;background:linear-gradient(90deg,#ffdc8f,#e39a34);animation:bootbar 1.1s ease-in-out infinite}
-.btn.nudge{animation:nudgeGlow 1.1s ease-in-out infinite}@keyframes nudgeGlow{50%{box-shadow:0 0 0 4px rgba(255,217,138,.55),0 0 20px #ffd98acc}}
+.btn.nudge,#upgScr .ut.nudge{animation:nudgeGlow 1.1s ease-in-out infinite}@keyframes nudgeGlow{50%{box-shadow:0 0 0 4px rgba(255,217,138,.55),0 0 20px #ffd98acc}}
 #upgScr .upnudge{max-width:900px;padding:7px 14px;border-radius:12px;border:2px solid #ffd98a;background:rgba(24,16,8,.88);font-size:13px;line-height:1.35;text-align:center}
 @keyframes bootbar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
 #levels.swap .rplay{right:auto;left:max(10px,env(safe-area-inset-left,0px))}#levels.swap .rhero{left:auto;right:max(10px,env(safe-area-inset-right,0px))}
@@ -617,7 +617,7 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
   </section>
   <section class="screen scroll" id="upgScr" hidden>
     <div class="scr-head"><button class="icon-btn wood back" id="upgBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><h2 data-t="upgTitle"></h2><span class="star-total"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg><span id="upStars">0</span></span><span class="mchip">💎 <b id="upGems">0</b></span></div>
-    <div class="upnudge" id="upNudge" data-t="upgNudgeTip" hidden></div>
+    <div class="upnudge" id="upNudge" hidden></div>
     <div class="ubody"><div class="ugrid" id="upgList"></div><div class="ucard" id="upCard"></div></div>
     <div class="ufoot"><span class="upg-hint" data-t="upgHint"></span><button class="btn ghost" id="upgReset" data-t="resetUpg"></button></div>
   </section>
@@ -652,7 +652,7 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
     <p id="endSub"></p>
     <div class="end-stats" id="endStats"></div>
     <div class="end-hint" id="endHint" hidden></div>
-    <div class="end-btns"><button class="btn ghost buy" id="lifeBtn" hidden></button><button class="btn ghost buy" id="squadBtn" hidden></button><button class="btn ghost ad" id="retryAdBtn" hidden></button><button class="btn ghost ad" id="starAdBtn" hidden></button><button class="btn ghost ad" id="xpAdBtn" hidden></button><button class="btn nudge" id="endUpgBtn" data-t="upgNudgeBtn" hidden></button><button class="btn" id="nextBtn" data-t="next"></button><button class="btn ghost" id="retryBtn" data-t="retry"></button><button class="btn ghost" id="endLevelsBtn" data-t="levelsMenu"></button></div>
+    <div class="end-btns"><button class="btn ghost buy" id="lifeBtn" hidden></button><button class="btn ghost buy" id="squadBtn" hidden></button><button class="btn ghost ad" id="retryAdBtn" hidden></button><button class="btn ghost ad" id="starAdBtn" hidden></button><button class="btn ghost ad" id="xpAdBtn" hidden></button><button class="btn nudge" id="endUpgBtn" hidden></button><button class="btn" id="nextBtn" data-t="next"></button><button class="btn ghost" id="retryBtn" data-t="retry"></button><button class="btn ghost" id="endLevelsBtn" data-t="levelsMenu"></button></div>
   </section>
 </div>
 
@@ -881,7 +881,7 @@ const STR={
   chestPrize:['الجائزة','Reward','Reward'],chestNeedS:['اجمع {0} ★ إضافية لفتحه','Collect {0} more ★ to open it','Collect {0} more ★ to open it'],
   chestAt:['عند {0} ★','At {0} ★','At {0} ★'],chestLater:['الصناديق القادمة','Next chests','Next chests'],chestTip:['نصيحة: أعد المراحل القديمة لتحصل على 3 نجوم','Tip: replay old levels to earn 3 stars','Tip: replay old levels to earn 3 stars'],
   chestOpenB:['افتح الصندوق','Open chest','Open chest'],prizeItems:['☄️ نيزك + ❄️ تجميد + 🛡️ درع','☄️ Meteor + ❄️ Freeze + 🛡️ Shield','☄️ Meteor + ❄️ Freeze + 🛡️ Shield'],prizeLegend:['لقب الأسطورة 👑','Legend title 👑','Legend title 👑'],tipBest:['أفضل دفاع: {0}','Best defense: {0}','Best defense: {0}'],tipClose:['اضغط للإغلاق','Tap to close','Tap to close'],hintUpg:['لديك نجوم غير مستخدمة — طوّر أبراجك من «طوّر مملكتك»','You have unused stars — upgrade your towers in Kingdom upgrades','Du har ubrukte stjerner – oppgrader tårnene i Oppgrader riket'],hintEasy:['جرّب الوضع السهل إذا أردت تجاوز المرحلة الآن','Try Easy mode if you just want to get past this level','Prøv Lett modus hvis du bare vil komme forbi nivået'],skillUpD:['كل مستوى: +20% قوة للمهارة و-10% وقت انتظار','Each level: +20% skill power and -10% cooldown','Hvert nivå: +20 % kraft og -10 % nedkjøling'],upPrev:['اشترِ مستوى واحداً من التطوير السابق أولاً','Buy at least one level of the upgrade above first','Kjøp forrige oppgradering først'],
-  upgNudgeBtn:['⭐ طوّر أبراجك بالنجوم','⭐ Upgrade your towers with stars','⭐ Oppgrader tårnene med stjerner'],upgNudgeTip:['اختر البرج الذي تستخدمه أكثر واضغط ترقية — تصبح المراحل أسهل','Pick the tower you use most and upgrade it — levels get easier','Velg tårnet du bruker mest og oppgrader det – nivåene blir enklere'],
+  upgNudgeBtn:['⭐ طوّر المدفع بالنجوم','⭐ Upgrade {0} with stars','⭐ Oppgrader {0} med stjerner'],upgNudgeTip:['ابدأ بالمدفع: اختر أول ترقية له واشترِها — تصبح المراحل أسهل','Start with {0}: pick its first upgrade and buy it — levels get easier','Start med {0}: velg den første oppgraderingen og kjøp den – nivåene blir enklere'],
   upgHint:['اكسب النجوم في المراحل واستخدمها لتقوية جيشك. يمكنك استرجاعها وإعادة توزيعها في أي وقت.','Earn stars in levels and spend them to strengthen your army. You can refund and redistribute them anytime.','Tjen stjerner på brettene og bruk dem til å styrke hæren. Du kan refundere og fordele dem på nytt når som helst.'],
   maxed:['مكتمل','Maxed','Fullt'],resetUpg:['استرجاع كل النجوم','Refund all stars','Refunder alle stjerner'],
   noGL:['تعذّر تشغيل الرسومات ثلاثية الأبعاد على هذا الجهاز. جرّب متصفح Chrome محدّثاً.','3D graphics could not start on this device. Try an up-to-date Chrome browser.','3D-grafikken kunne ikke starte på denne enheten. Prøv en oppdatert Chrome-nettleser.'],
@@ -3341,12 +3341,12 @@ function drawPreview(cv,i){
   const last=lv.path[lv.path.length-1];g.fillStyle='#c8c0ae';g.fillRect(ox+(last[0]+.5)*k-k*.7,oy+(last[1]+.5)*k-k*.7,k*1.4,k*1.4);g.fillStyle='#6ff0c8';g.beginPath();g.arc(ox+(last[0]+.5)*k,oy+(last[1]+.5)*k,k*.35,0,7);g.fill();
 }
 /* upgrades screen */
-let upSel=null;
+let upSel=null,upNudgeSeen=false;
 function upIcon(col,tier){if(col==='hero'){const sk=HEROES[S.hero].skills[tier];return `<span class="ue sk" style="--c:${sk.c}">${SKILL_ICO[sk.id]||'⭐'}</span>`;}const ic=(window.UPICON&&UPICON[col+tier])||null;return ic?`<img alt="" src="${ic}">`:`<span class="ue">${col==='kingdom'?['💰','🏰','🛠️'][tier]:col==='hero'?['①','②','③'][tier]:TCOL[col][1]}</span>`;}
 function openHeroPick(){let m=$('#upHeroPick');if(!m){m=document.createElement('div');m.id='upHeroPick';$('#upgScr').appendChild(m);}
   m.innerHTML=`<div class="hpbox"><b>${t('heroesT')}</b><div class="hplist">${HORDER.filter(id=>heroOpen(id)&&(!HEROES[id].paid||heroOwned(id))).map(id=>`<button data-h="${id}" class="${id===S.hero?'on':''}"><img alt="" src="${heroImg(id)}"><span>${tx(HEROES[id].name).split(' ')[0]}</span><small>${[0,1,2].map(j=>'●'.repeat(skL(id,j))+'○'.repeat(3-skL(id,j))).join(' ')}</small></button>`).join('')}</div></div>`;
   m.hidden=false;m.onclick=e=>{const b=e.target.closest('button[data-h]');if(b){S.hero=b.dataset.h;save();sfx('ui');upSel={c:'hero',j:0};}m.hidden=true;renderUpg();};}
-function renderUpg(){S.upl=S.upl||{};S.hsk=S.hsk||{};gemInit();try{$('#upNudge').hidden=!upgNudge();}catch(e){}
+function renderUpg(){S.upl=S.upl||{};S.hsk=S.hsk||{};gemInit();try{const un=upgNudge(),nb=$('#upNudge');nb.hidden=!un;if(un){nb.textContent=t('upgNudgeTip',tx(TOWERS.cannon.name));if(!upNudgeSeen){upNudgeSeen=true;upSel={c:'cannon',j:0};}}else upNudgeSeen=false;}catch(e){}
   const avail=upgStars()-spentStars();$('#upStars').textContent=avail;$('#upGems').textContent=S.gems||0;
   const box=$('#upgList');box.innerHTML='';const H=HEROES[S.hero];
   const cols=[...TORDER.map(k=>({id:k,col:TCOL[k][0],open:maxUnl()>TOWERS[k].unlock||TOWERS[k].unlock===0})),{id:'kingdom',col:'#c99a3a',open:true},{id:'hero',col:'#e9b44c',open:true}];
@@ -3356,7 +3356,7 @@ function renderUpg(){S.upl=S.upl||{};S.hsk=S.hsk||{};gemInit();try{$('#upNudge')
   for(const c of cols){const d=document.createElement('div');d.className='ucol';d.style.setProperty('--c',c.col);
     d.innerHTML=`<div class="uh${c.id==='hero'?' hpick':''}">${c.id==='hero'?`<img alt="" src="${heroImg(S.hero)}"><i>⇄</i>`:c.id==='kingdom'?'👑':TCOL[c.id][1]}</div>`;if(c.id==='hero')d.querySelector('.uh').addEventListener('click',()=>{sfx('ui');openHeroPick();});
     for(let j=0;j<3;j++){const lv=lvOf(c.id,j),max=lv>=UMAX,lock=isLocked(c.id,j,c.open);
-      const b=document.createElement('button');b.className='ut '+(lock?'lock':max?'own':lv?'part':'can')+(upSel.c===c.id&&upSel.j===j?' sel':'');
+      const b=document.createElement('button');b.className='ut '+(lock?'lock':max?'own':lv?'part':'can')+(upSel.c===c.id&&upSel.j===j?' sel':'')+(c.id==='cannon'&&j===0&&upgNudge()?' nudge':'');
       const cost=max?'MAX':c.id==='hero'?'💎'+HSK_COST[lv]:'★'+uCost(c.id,j,lv);
       b.innerHTML=`${upIcon(c.id,j)}<i class="pips">${[0,1,2].map(q=>`<u class="${q<lv?'on':''}"></u>`).join('')}</i><em>${cost}</em>`;
       b.addEventListener('click',()=>{sfx('ui');upSel={c:c.id,j};renderUpg();});d.appendChild(b);}
@@ -3430,7 +3430,7 @@ function endLevel(win){if(G&&G.lv&&G.lv.endless&&!G.demo){endEndless();return;}t
   if(win)$('#endStats').innerHTML=`<div class="chip rew"><span>★</span><b>+${newStars}</b></div><div class="chip rew"><span>💎</span><b>+${gemGain}</b></div>`+$('#endStats').innerHTML;
   if(win&&window.lbOnWin){const lr=lbOnWin();if(lr)$('#endStats').innerHTML+=`<div class="chip rew lbchip"><span>🏆</span><b>${lr.pts.toLocaleString()} ${t('lbPts')}</b>${lr.best?`<i>${t('lbBest')}</i>`:''}</div>`;}
   try{window.lbReview&&lbReview(G.L,stars,win);}catch(e){}
-  $('#nextBtn').hidden=!win;{const ub=$('#endUpgBtn');ub.hidden=!(win&&upgNudge());if(!ub.hidden){S.upgNag=(S.upgNag|0)+1;save();}}$('#endLevelsBtn').hidden=win;$('#endLevelsBtn').textContent=t('levelsMenu');
+  $('#nextBtn').hidden=!win;{const ub=$('#endUpgBtn');ub.hidden=!(win&&upgNudge());if(!ub.hidden){ub.textContent=t('upgNudgeBtn',tx(TOWERS.cannon.name));S.upgNag=(S.upgNag|0)+1;save();}}$('#endLevelsBtn').hidden=win;$('#endLevelsBtn').textContent=t('levelsMenu');
   const xb=$('#xpAdBtn'),gk=(G.easy?'e':'h')+G.L;S.adL=S.adL||{};xb.hidden=!(APP&&win&&!S.adL[gk]&&(G.easy?prevStars===0:!!G.fh));xb.disabled=false;
   if(!xb.hidden){S.adL[gk]=1;save();xb.innerHTML=t('adGems',10)+adBadge();xb.onclick=()=>{xb.disabled=true;watchAd('gems',ok=>{if(ok){addGems(10,false);xb.textContent='+10 💎';sfx('level');rewardFly('gem',10,xb,S.gems||0,{delay:120});}else xb.disabled=false;});};}
   const eh=$('#endHint');eh.hidden=true;const nh=win?HORDER.find(id=>HEROES[id].unlock>0&&HEROES[id].unlock>=before&&HEROES[id].unlock<S.unlocked):null;

@@ -26,3 +26,18 @@ Owner requests: Easy was too easy (+20% HP for all campaign enemies, Endless unt
 | Hard, 2 elite squads | 26% | 33% | 34% (HDK=.88 gave 28%, Layla change alone 14%) |
 
 Noise is about +-3-5 points between runs; Easy 71-80 is threshold-like.
+
+## Dec 17: easier start on Easy (levels 1-20)
+
+Cause: new players left 1-3 star reviews saying level 1 / the first levels are too hard after the Dec 15 +20% Easy HP. Change (Easy only, Hard untouched): +50% start gold and kill gold for levels 1-20 (`EARLYN`, `EARLYG`), and -5% HP for level indexes 5-9 and 15-19 (`EZX`).
+
+Easy, no items, no squads, levels 1-20, 3 strategies x 2 reps (bot, 2.4 stars per cleared level):
+
+| | 1-5 | 6-10 | 11-15 | 16-20 | all |
+|---|---|---|---|---|---|
+| before | 60 | 30 | 80 | 20 | 48 |
+| gold +50% only | 100 | 60 | 100 | 43 | 76 |
+| gold +100% only | 100 | 93 | 100 | 87 | 95 |
+| gold +50% and HP -5% (shipped) | 100 | 67 | 100 | 53 | 80 |
+
+Same setup with no permanent upgrades at all (`--spl 0`): 47% before, 76% after. Permanent upgrades barely change early outcomes, so the gold change is what moves the numbers. Noise is about +-9 points per block of 5 levels.

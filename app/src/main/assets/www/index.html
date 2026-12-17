@@ -1493,7 +1493,7 @@ function newGame(i,demo=false){
   const assist=!demo&&S.assistL===i;S.assistL=null;
   const easy=!demo&&S.diff==='easy'&&!lv.endless;
   const lives=(lv.lives!=null?lv.lives:(window.LVLIVES&&LVLIVES[i]!=null)?LVLIVES[i]:(lv.mods.includes('fragile')?8:15))+(demo?0:ukB('walls'))+(assist?5:0)+(easy?BAL.ezLives:0);
-  G={L:i,lv,path,paths,grid,painted:!!lv.pmap,mapH:lv.pmap?COLS*lv.pmap.aspect:ROWS,plots,demo,bn,gold:Math.round(((i===0?250:170)+6*Math.min(i,60)+45*(paths.length-1))*(scarce?.75:1)*(easy?EZ.gold:1))+(demo?0:ukB('gold')),easy,lives,maxLives:lives,wave:0,waves:lv.waves,queue:[],enemies:[],towers:[],tmap:{},projs:[],parts:[],texts:[],bolts:[],decals:[],meteors:[],
+  G={L:i,lv,path,paths,grid,painted:!!lv.pmap,mapH:lv.pmap?COLS*lv.pmap.aspect:ROWS,plots,demo,bn,gold:Math.round(((i===0?250:170)+6*Math.min(i,60)+45*(paths.length-1))*(scarce?.75:1)*(easy?EZ.gold:1)*(easy&&i<EARLYN?EARLYG:1))+(demo?0:ukB('gold')),easy,lives,maxLives:lives,wave:0,waves:lv.waves,queue:[],enemies:[],towers:[],tmap:{},projs:[],parts:[],texts:[],bolts:[],decals:[],meteors:[],
      assist,time:0,speed:1,paused:false,over:false,shake:0,castleHit:0,selected:null,buildCell:null,targeting:null,cleared:0,kills:0,nextId:1,demoT:0,flag:null};
   if(!demo&&(!HEROES[S.hero]||!heroOpen(S.hero)))S.hero=(S.ownHero&&HEROES[S.ownHero]&&heroOpen(S.ownHero))?S.ownHero:'mage';
   if(!demo&&HEROES[S.hero]&&(!HEROES[S.hero].paid||heroOwned(S.hero)))S.ownHero=S.hero;
@@ -1568,10 +1568,11 @@ function bossSlam(e,dt,stop){if(e.holdT>0)e.holdT-=dt;if(stop)return;const ez=G.
     if(!ez)for(const t of G.towers)if(Math.hypot(t.x-e.x,t.y-e.y)<1.8){t.stunT=1.5;ringFx(t.x,t.y,'#ffffff',.1,.6,.4,.05);}}}
 /* 1.9.9 balance: one HP factor per block of 10 levels (Easy / Hard), blended between blocks, on top of the per-level tables; set from the bot tests in tools/balance */
 const HDK=.85; /* Hard campaign: all enemies -15% HP, compensates the weaker Layla (1.9.9) so Hard stays ~30-35% */
+const EARLYN=20,EARLYG=1.5; /* Easy, levels 1-20: +50% start gold and kill gold (new players found the first levels too hard); Hard unchanged */
 const EZK=1.2; /* Easy campaign: all enemies +20% HP (1.9.9, owner request); Endless unchanged */
 const EZB=[1.31,1.15,.93,.94,1.08,.98,.88,1.55,1.06,.9],HDB=[1.32,.87,1.06,.77,.61,.58,.7,.48,.48,.56],HBOSS=2.2;
 /* Easy: per-level corrections (level index -> HP factor) on top of EZB, for levels that the block factor alone leaves too easy or unwinnable */
-const EZX={70:1.28,71:1.03,72:1.22,73:.97,74:1.05,75:.55,76:1.15,77:.85,78:.7,79:.68};
+const EZX={5:.95,6:.95,7:.95,8:.95,9:.95,15:.95,16:.95,17:.95,18:.95,19:.95,70:1.28,71:1.03,72:1.22,73:.97,74:1.05,75:.55,76:1.15,77:.85,78:.7,79:.68};
 const bandK=(T,i)=>{const x=Math.max(0,Math.min(9,i/10-.5)),a=Math.floor(x),b=Math.min(9,a+1);return T[a]+(T[b]-T[a])*(x-a);};
 function spawnEnemy(type,d=-2,pi=0){
   const b=ENEMIES[type],lv=G.lv,w=Math.max(1,G.wave),i=G.L;
@@ -1642,7 +1643,7 @@ function hurt(e,amt,kind,o={}){
 }
 function kill(e,byHero){
   e.dead=true;G.kills++;
-  if(!G.demo){G.gold+=e.gold;addText(e.x,e.y,'+'+e.gold,'#ffd36a',.24,e.r*2.4+.2);coinFx(e.x,e.y,e.r*2.2+.2);const h=G.hero;if(h&&!h.dead)h.xpGain+=e.gold*(byHero?1.5:1);sfx('coin',e.x);}
+  if(!G.demo){const gk=G.easy&&G.L<EARLYN?Math.round(e.gold*EARLYG):e.gold;G.gold+=gk;addText(e.x,e.y,'+'+gk,'#ffd36a',.24,e.r*2.4+.2);coinFx(e.x,e.y,e.r*2.2+.2);const h=G.hero;if(h&&!h.dead)h.xpGain+=e.gold*(byHero?1.5:1);sfx('coin',e.x);}
   const blood=e.type==='slime'||e.type==='blob'?'#7fd14a':e.type==='bat'||e.type==='dragon'?'#3a2a3a':'#7a1a14';
   debris(e.x,e.y,blood,ENEMIES[e.type].boss?18:6,2.2,e.fly?.8:.35);smokeFx(e.x,e.y,ENEMIES[e.type].boss?8:2,.18,false,e.fly?.8:.2);
   if(ENEMIES[e.type].boss){shakeIt(.6);G.decals.push({x:e.x,y:e.y,r:1.2,life:10});}

@@ -1114,7 +1114,7 @@ try{const isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v),cl=(v,a,b,d)=>{v=+v
   if('boots' in S)S.boots=cl(S.boots,0,1e6,0);
 }catch(e){}
 __bs(4);
-while(S.stars.length<NLEV)S.stars.push(0);if((S.gfxAuto||0)<3){S.gfxAuto=3;S.gfx='high';S.gfxCheck=1;}if(window.__safe)S.gfx='low';S.music=false;S.upg=S.upg||{};S.seenEn=S.seenEn||{};
+while(S.stars.length<NLEV)S.stars.push(0);if((S.gfxAuto||0)<4){S.gfxAuto=4;S.gfx='low';delete S.gfxCheck;} /* everyone starts on low graphics (fewer freezes on weak phones); the player can raise it in settings and that choice is kept */if(window.__safe)S.gfx='low';S.music=false;S.upg=S.upg||{};S.seenEn=S.seenEn||{};
 if(!S.lang||!LANGS[S.lang]){const nl=(navigator.language||'').toLowerCase().slice(0,2);S.lang=LANGS[nl]?nl:'en';}
 LANG=S.lang;
 /* separate progress for Easy and Hard; S.stars/S.unlocked/S.sel always hold the active mode */

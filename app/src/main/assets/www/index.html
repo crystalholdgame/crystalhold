@@ -2165,12 +2165,12 @@ function paintGrass(g,w,h,dens,rnd,th){
 }
 function init3D(){
   if(typeof THREE==='undefined'){$('#nogl').hidden=false;evt('no_gl',{why:'lib'});return false;}
-  try{V.r=new THREE.WebGLRenderer({canvas:cvs,antialias:!window.__safe,powerPreference:window.__safe?'default':'high-performance'});}catch(e){$('#nogl').hidden=false;evt('no_gl',{why:'ctx'});return false;}
+  try{V.r=new THREE.WebGLRenderer({canvas:cvs,antialias:(S.gfx||'high')!=='low',powerPreference:window.__safe?'default':'high-performance'});}catch(e){$('#nogl').hidden=false;evt('no_gl',{why:'ctx'});return false;}
   _v=new THREE.Vector3();_d=new THREE.Object3D();
   if(S.gfxCheck){delete S.gfxCheck;try{const c=document.createElement('canvas').getContext('webgl'),ext=c&&c.getExtension('WEBGL_debug_renderer_info'),gpu=ext?c.getParameter(ext.UNMASKED_RENDERER_WEBGL):'';if(/Mali-(G31|G51|G52|G57|G68|T)|Adreno \(TM\) ([1-5]\d\d|6[01]\d)|PowerVR/i.test(gpu))S.gfx='med';const mem=navigator.deviceMemory||8,cores=navigator.hardwareConcurrency||8;if(mem<=4||cores<=4)S.gfx='med';if(mem<=2||/Mali-(G31|T)|Adreno \(TM\) [1-4]\d\d/i.test(gpu))S.gfx='low';S.gpu=gpu;save();}catch(e){}}
   if(window.__safe)S.gfx='low'; /* the first-run graphics check above may only lower the level, never raise it in safe mode */
   V.q=S.gfx||'high';V.hq=V.q!=='low';V.ultra=V.q==='high';
-  V.r.setPixelRatio(Math.min(window.__safe?1.25:V.ultra?1.75:1.5,window.devicePixelRatio||1));
+  V.r.setPixelRatio(Math.min(V.q==='low'?1:V.ultra?1.75:1.5,window.devicePixelRatio||1)); /* Low = lightest: render at 1x with no edge smoothing (changing the level reloads the page, so the context is rebuilt) */
   V.r.shadowMap.enabled=false;V.r.shadowMap.type=V.ultra?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
   V.scene=new THREE.Scene();V.scene.background=new THREE.Color('#a8c4a0');V.scene.fog=new THREE.Fog('#a8c4a0',17,36);
   V.cam=new THREE.PerspectiveCamera(30,1,.1,140);

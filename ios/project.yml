@@ -39,4 +39,4 @@ targets:
       - package: Firebase
         product: FirebaseAppCheck
       - package: Firebase
-        product: FirebaseAnalytics
+        product: FirebaseAnalyticsWithoutAdId   # Analytics without the ad identifier (IDFA); the app has no ads and no tracking

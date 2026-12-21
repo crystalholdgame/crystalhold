@@ -9,7 +9,6 @@ import StoreKit
 final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate {
     static let scheme = "crystalhold"
     private var web: WKWebView!
-    private(set) var ads: AdsManager!
     private(set) var store: StoreManager!
     private var lb: LeaderboardBridge!
     private var loaded = false
@@ -41,7 +40,6 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
 
         lb = LeaderboardBridge(js: { [weak self] in self?.js($0) })
         store = StoreManager(js: { [weak self] in self?.js($0) })
-        ads = AdsManager(host: self, js: { [weak self] in self?.js($0) }, adFree: { [weak self] in self?.store.adFree ?? false })
 
         web.load(URLRequest(url: URL(string: "\(Self.scheme)://app/www/index.html")!))
 
@@ -49,17 +47,12 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
         NotificationCenter.default.addObserver(self, selector: #selector(didBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
-    /// Test runs in CI pass -ciLevel: no ad/consent screens, and a level starts by itself.
+    /// Test runs in CI pass -ciLevel: a level starts by itself.
     #if DEBUG
     private let ciRun = ProcessInfo.processInfo.arguments.contains("-ciLevel")
     #else
     private let ciRun = false  // never in App Store builds
     #endif
-
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        if !ciRun { ads.start() }
-    }
 
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
@@ -78,7 +71,7 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
 
     /// Pushes the store state the game reads synchronously (prices, owned items, pending gems).
     func pushState() {
-        js("window.__iosSet&&__iosSet(\(store.stateJSON(privacy: ads.privacyRequired)))")
+        js("window.__iosSet&&__iosSet(\(store.stateJSON()))")
         js("window.__iosSet&&__iosSet({country:'\(LeaderboardBridge.country)'})")
     }
 
@@ -116,13 +109,9 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
         guard let body = message.body as? [String: Any], let m = body["m"] as? String else { return }
         let a = body["a"]
         switch m {
-        case "rewarded": ads.showRewarded(tag: (a as? String) ?? "")
-        case "interstitial": ads.showInterstitial()
-        case "gameMuted": ads.gameMuted = (a as? Bool) ?? false
         case "buy": if let id = a as? String { store.buy(id) }
         case "restore": store.restore()
         case "tookGems": store.tookGems((a as? NSNumber)?.intValue ?? 0)
-        case "privacyOptions": ads.showPrivacyOptions()
         case "lbTokens": lb.tokens((a as? String) ?? "")
         case "log":
             if let o = a as? [String: Any] { lb.log((o["n"] as? String) ?? "", json: (o["j"] as? String) ?? "") }
@@ -140,23 +129,15 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
     /// Values the game reads synchronously are cached here and refreshed by the app with __iosSet.
     static let bridgeJS = """
     (function(){
-      var S={country:'',adFree:false,price:'',prices:'{}',owned:'[]',gems:0,privacy:false};
+      var S={country:'',prices:'{}',owned:'[]',gems:0};
       function post(m,a){try{window.webkit.messageHandlers.app.postMessage({m:m,a:(a===undefined?null:a)});}catch(e){}}
       window.__IOS=true;
       window.__iosSet=function(o){for(var k in o)S[k]=o[k];};
       window.AndroidApp={
-        isAdFree:function(){return !!S.adFree;},
-        removeAdsPrice:function(){return S.price||'';},
-        rewarded:function(t){post('rewarded',String(t));},
-        interstitial:function(){post('interstitial');},
-        gameMuted:function(m){post('gameMuted',!!m);},
-        buyRemoveAds:function(){post('buy','remove_ads');},
         buy:function(id){post('buy',String(id));},
         prices:function(){return S.prices||'{}';},
         owned:function(){return S.owned||'[]';},
         takeGems:function(){var n=S.gems|0;if(n>0){S.gems=0;post('tookGems',n);}return n;},
-        privacyRequired:function(){return !!S.privacy;},
-        privacyOptions:function(){post('privacyOptions');},
         logEvent:function(n,j){post('log',{n:String(n),j:String(j||'')});},
         lbTokens:function(id){post('lbTokens',String(id));},
         country:function(){return S.country||'';},

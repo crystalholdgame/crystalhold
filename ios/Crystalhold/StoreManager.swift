@@ -2,9 +2,9 @@ import Foundation
 import StoreKit
 
 /// In-app purchases with StoreKit 2, mirroring the Android BillingManager:
-/// non-consumables (remove_ads, heroes, heroes_pack) and consumable gem packs.
+/// non-consumables (heroes, heroes_pack) and consumable gem packs.
 /// Gems are stored until the game collects them (takeGems), so nothing is lost if the page reloads.
-/// The game is told with window.__onStore(adFree, price, fresh) and window.__onGems().
+/// The game is told with window.__onStore(false, "", fresh) and window.__onGems().
 final class StoreManager {
     private let js: (String) -> Void
     private let defaults = UserDefaults.standard
@@ -14,7 +14,6 @@ final class StoreManager {
     private let lock = NSLock()
 
     private(set) var owned: Set<String>
-    private(set) var adFree: Bool
     private var pendingGems: Int {
         get { defaults.integer(forKey: "pending_gems") }
         set { defaults.set(newValue, forKey: "pending_gems") }
@@ -23,7 +22,6 @@ final class StoreManager {
     init(js: @escaping (String) -> Void) {
         self.js = js
         owned = Set(UserDefaults.standard.stringArray(forKey: "owned") ?? [])
-        adFree = UserDefaults.standard.bool(forKey: "ad_free")
         updates = Task.detached { [weak self] in
             for await result in Transaction.updates { await self?.handle(result, fresh: true) }
         }
@@ -33,24 +31,20 @@ final class StoreManager {
     deinit { updates?.cancel() }
 
     // MARK: state for the game
-    func stateJSON(privacy: Bool? = nil) -> String {
+    func stateJSON() -> String {
         lock.lock(); defer { lock.unlock() }
-        var o: [String: Any] = [
-            "adFree": adFree,
-            "price": prices["remove_ads"] ?? "",
+        let o: [String: Any] = [
             "prices": jsonString(prices),
             "owned": jsonString(Array(owned)),
             "gems": pendingGems,
         ]
-        if let p = privacy { o["privacy"] = p }
         return jsonString(o)
     }
 
     func notifyGame(fresh: Bool) {
-        let price = (prices["remove_ads"] ?? "").replacingOccurrences(of: "'", with: "")
         DispatchQueue.main.async { [self] in
             js("window.__iosSet&&__iosSet(\(stateJSON()))")
-            js("window.__onStore&&__onStore(\(adFree),'\(price)',\(fresh))")
+            js("window.__onStore&&__onStore(false,'',\(fresh))")
         }
     }
 
@@ -79,7 +73,6 @@ final class StoreManager {
     }
 
     func buy(_ id: String) {
-        if id == "remove_ads" && adFree { notifyGame(fresh: false); return }
         Task {
             if products[id] == nil { await loadProducts() }
             guard let p = products[id] else { return }
@@ -106,7 +99,6 @@ final class StoreManager {
         } else {
             lock.lock()
             owned.insert(t.productID)
-            if t.productID == "remove_ads" { adFree = true }
             save()
             lock.unlock()
             notifyGame(fresh: fresh)
@@ -123,7 +115,6 @@ final class StoreManager {
         for await r in Transaction.unfinished { await handle(r, fresh: false) }
         lock.lock()
         owned = now
-        adFree = now.contains("remove_ads")
         save()
         lock.unlock()
         notifyGame(fresh: false)
@@ -131,7 +122,6 @@ final class StoreManager {
 
     private func save() {
         defaults.set(Array(owned), forKey: "owned")
-        defaults.set(adFree, forKey: "ad_free")
     }
 
     private func jsonString(_ o: Any) -> String {

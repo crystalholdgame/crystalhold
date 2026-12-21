@@ -5,12 +5,6 @@ options:
     iOS: "15.0"
   createIntermediateGroups: true
 packages:
-  GoogleMobileAds:
-    url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
-    majorVersion: 12.0.0
-  GoogleUserMessagingPlatform:
-    url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git
-    majorVersion: 3.0.0
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk.git
     from: 11.0.0
@@ -27,7 +21,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.crystalhold.td
         PRODUCT_NAME: Crystalhold
-        MARKETING_VERSION: "1.8.1"
+        MARKETING_VERSION: "1.8.2"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_FILE: Crystalhold/Info.plist
@@ -37,11 +31,7 @@ targets:
         ENABLE_BITCODE: NO
         OTHER_LDFLAGS: ["-ObjC"]
         CODE_SIGN_ENTITLEMENTS: Crystalhold/Crystalhold.entitlements
-        ADMOB_APP_ID: ca-app-pub-4109864973183823~1754476812
     dependencies:
-      - package: GoogleMobileAds
-      - package: GoogleUserMessagingPlatform
-        product: GoogleUserMessagingPlatform
       - package: Firebase
         product: FirebaseCore
       - package: Firebase

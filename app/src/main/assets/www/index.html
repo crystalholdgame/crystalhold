@@ -592,7 +592,7 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
     <button class="btn ghost shop-open" id="shopBtn"><span data-t="shop"></span> <b class="gem-n">💎 <span class="gemCount">0</span></b></button>
     <div class="row"><button class="btn ghost" id="soundBtn"></button><button class="btn ghost" id="musicBtn" hidden></button></div>
     <div class="row" hidden><button class="btn ghost" id="gfxBtn"></button></div>
-    <div class="row"><button class="btn ghost" id="removeAdsBtn" hidden></button><button class="btn ghost" id="privacyBtn" data-t="privacy" hidden></button><button class="btn ghost" id="resetBtn" data-t="resetProg"></button></div>
+    <div class="row"><button class="btn ghost" id="privacyBtn" data-t="privacy" hidden></button><button class="btn ghost" id="resetBtn" data-t="resetProg"></button></div>
     <div class="row lang-row" id="langRow"></div>
    </div>
   </section>
@@ -714,6 +714,7 @@ body>#hint{position:fixed;z-index:500;top:calc(env(safe-area-inset-top,0px) + 14
 let COLS=9;const ROWS=13,NLEV=100,ENDI=100,ENDLESS_AT=0;
 const $=s=>document.querySelector(s);
 const APP=window.AndroidApp||null;
+const ADS=!!APP&&!window.__IOS; /* rewarded ads exist only in the Android app; the iOS app has no ads at all */
 const STAR='M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z';
 const STARSVG=`<svg viewBox="0 0 24 24"><path d="${STAR}"/></svg>`;
 const CROWN='<svg class="crown" viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>';
@@ -838,7 +839,7 @@ const STR={
   reviveBtn:['واصل القتال','Keep fighting','Kjemp videre'],giveUp:['استسلم','Give up','Gi opp'],
   xpBtn:['ضاعف خبرة البطل (+{0})','Double hero XP (+{0})','Doble heltens XP (+{0})'],xpDone:['تمت مضاعفة الخبرة!','XP doubled!','XP doblet!'],
   goldBtn:['+{0} ذهب','+{0} gold','+{0} gull'],adTag:['إعلان','Ad','Reklame'],
-  removeAds:['إزالة الإعلانات','Remove ads','Fjern reklame'],privacy:['خيارات الخصوصية','Privacy options','Personvernvalg'],
+  privacy:['خيارات الخصوصية','Privacy options','Personvernvalg'],
   adFail:['لا يتوفر إعلان الآن، حاول بعد قليل','No ad available right now, try again shortly','Ingen reklame tilgjengelig nå, prøv igjen snart'],
   adFreeThanks:['شكراً لدعمك! أُزيلت الإعلانات','Thank you for your support! Ads removed','Takk for støtten! Reklame er fjernet'],
   tagline:['قُد بطلك، ابنِ الأبراج والمدافع، واحمِ القلعة من جحافل الغزاة.','Lead your hero, raise towers and cannons, and defend the castle against the invading hordes.','Led helten din, bygg tårn og kanoner, og forsvar slottet mot inntrengerhordene.'],
@@ -1114,7 +1115,7 @@ try{const isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v),cl=(v,a,b,d)=>{v=+v
   if('boots' in S)S.boots=cl(S.boots,0,1e6,0);
 }catch(e){}
 __bs(4);
-while(S.stars.length<NLEV)S.stars.push(0);if((S.gfxAuto||0)<4){S.gfxAuto=4;S.gfx='low';delete S.gfxCheck;} /* everyone starts on low graphics (fewer freezes on weak phones); the player can raise it in settings and that choice is kept */if(window.__safe)S.gfx='low';S.music=false;S.upg=S.upg||{};S.seenEn=S.seenEn||{};
+while(S.stars.length<NLEV)S.stars.push(0);if((S.gfxAuto||0)<4){S.gfxAuto=4;S.gfx=window.__IOS?'med':'low';delete S.gfxCheck;} /* everyone starts on low graphics (fewer freezes on weak phones); the player can raise it in settings and that choice is kept */if(window.__safe)S.gfx='low';S.music=false;S.upg=S.upg||{};S.seenEn=S.seenEn||{};
 if(!S.lang||!LANGS[S.lang]){const nl=(navigator.language||'').toLowerCase().slice(0,2);S.lang=LANGS[nl]?nl:'en';}
 LANG=S.lang;
 /* separate progress for Easy and Hard; S.stars/S.unlocked/S.sel always hold the active mode */
@@ -2069,7 +2070,7 @@ __bs(4);function leak(e){
   if(window.LEAKS)LEAKS.push(e.type+(e.fly?'^':'')+'@'+G.wave+'p'+e.pi);if(G.shieldT>0){const c=castlePos();ringFx(c.x,c.y,'#9fe6ff',.2,1.4,.4,.08);return;}G.lives=Math.max(0,G.lives-e.lives);{const ck=ckGet();if(ck&&ck.L===G.L){if(G.lives<=0)ckClear();else{ck.lives=Math.min(ck.lives,G.lives);try{localStorage.setItem(CK,JSON.stringify(ck));}catch(err){}}}}G.castleHit=.5;shakeIt(.3);const c=castlePos();sfx('leak',c.x);
   debris(c.x,c.y,'#9a948a',8,3,.6);
   try{navigator.vibrate&&navigator.vibrate(60);}catch(err){}
-  if(G.lives<=0){G.over=true;smokeFx(c.x,c.y,16,.5,true,.5);debris(c.x,c.y,'#8a847a',24,5,.8);flashFx(c.x,c.y,2,'#ff7a2a',.4,.8);shakeIt(.8);const g0=G;setTimeout(()=>{if(G!==g0)return;if(APP&&!G.revived)offerRevive();else endLevel(false);},1400);}
+  if(G.lives<=0){G.over=true;smokeFx(c.x,c.y,16,.5,true,.5);debris(c.x,c.y,'#8a847a',24,5,.8);flashFx(c.x,c.y,2,'#ff7a2a',.4,.8);shakeIt(.8);const g0=G;setTimeout(()=>{if(G!==g0)return;if(ADS&&!G.revived)offerRevive();else endLevel(false);},1400);}
 }
 
 /* ================= 3D view ================= */
@@ -3018,7 +3019,7 @@ function setText(id,v){if(hudCache[id]!==v){hudCache[id]=v;document.getElementBy
 function uiTick(){
   updateNextInfo();setText('lives',String(G.lives));setText('gold',String(Math.floor(G.gold)));setText('wave',G.lv.endless?`${G.wave} ♾`:`${G.wave}/${G.waves}`);
   $('#livesBox').classList.toggle('low',G.lives>0&&G.lives<=4);
-  {const sb=$('#sosBtn'),show=!!(APP&&!G.demo&&!G.over&&!G.sosUsed&&G.L>=4&&G.wave>=1&&G.lives<=G.maxLives*.5);if(sb.hidden===show){sb.hidden=!show;if(show){sb.innerHTML=t('sosBtn',sosGold(G.L))+adBadge();sb.disabled=false;}}}
+  {const sb=$('#sosBtn'),show=!!(ADS&&!G.demo&&!G.over&&!G.sosUsed&&G.L>=4&&G.wave>=1&&G.lives<=G.maxLives*.5);if(sb.hidden===show){sb.hidden=!show;if(show){sb.innerHTML=t('sosBtn',sosGold(G.L))+adBadge();sb.disabled=false;}}}
   updateWaveBtn();updateSkills();updateHeroBtn();
   placeRing();const gnow=Math.floor(G.gold);if(gnow!==lastGold){lastGold=gnow;refreshRing();}
 }
@@ -3301,7 +3302,7 @@ function openDaily(){const D=dailyState(),ready=dailyReady(),wk=D.n-(D.n%7);
     <div class="pbtns">${ready?`<button class="btn" data-a="claim">${t('dailyClaim')}</button>`:''}<button class="btn ghost" data-a="close">${t('closeB')}</button></div>`);
   m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a&&e.target!==m)return;const act=a?a.dataset.a:'close';
     if(act==='claim'){if(!dailyReady())return;const n=D.n;giveDaily(n);D.n=n+1;D.last=dayKey();D.ts=Date.now();save();sfx('upgrade');updGems();{const dg=DAILY[n%7].g;if(dg)rewardFly('gem',dg,m.querySelector('.pprize b'),S.gems||0,{delay:150});}try{renderItemBar();}catch(_){}
-      const box=m.querySelector('.pbox');box.querySelector('.pbtns').innerHTML=(APP&&!STORE.adFree?`<button class="btn" data-a="double">▶ ${t('dailyDouble')}</button>`:'')+`<button class="btn ghost" data-a="close">${t('closeB')}</button>`;
+      const box=m.querySelector('.pbox');box.querySelector('.pbtns').innerHTML=(ADS&&!STORE.adFree?`<button class="btn" data-a="double">▶ ${t('dailyDouble')}</button>`:'')+`<button class="btn ghost" data-a="close">${t('closeB')}</button>`;
       box.querySelector('.pprize small').textContent=t('dailyGot');box.dataset.n=n;refreshDailyUI();return;}
     if(act==='double'){const n=+m.querySelector('.pbox').dataset.n;a.disabled=true;watchAd('daily',ok=>{if(ok){giveDaily(n);save();sfx('upgrade');updGems();{const dg=DAILY[n%7].g;if(dg)rewardFly('gem',dg,a,S.gems||0,{delay:100});}try{renderItemBar();}catch(_){}a.textContent='×2 ✓';}else a.disabled=false;});return;}
     m.hidden=true;if(dailyPausedGame){dailyPausedGame=false;if(G&&!G.over)G.paused=false;}refreshDailyUI();};}
@@ -3324,12 +3325,12 @@ function placeRP(){const L=$('#levels');L.classList.remove('swap');const P=$('#l
 __bs(4);function renderInfo(){
   const i=viewSel!==null?viewSel:S.sel,lv=getLevel(i),hardLv=lv.boss||((window.AUTOMAPS&&AUTOMAPS[i]&&AUTOMAPS[i].diff)||0)>=.8,box=$('#lvlInfo'),locked=i>=S.unlocked;
   const mods=lv.mods.map(m=>`<span class="mod" title="${tx(MODS[m].desc)}">${tx(MODS[m].name)}</span>`).join('');
-  box.innerHTML=`<div class="gseg dseg rdseg" id="diffLv"></div><h3>${t('levelN',i+1)} · ${lv.name}</h3><div class="meta">${lv.boss?'👑 '+t('bossLvl')+' · ':''}${wavesLabel(lv.waves)} · ★ ${S.stars[i]||0}/3 · 💎 ${(S.lgem||{})[i]||0}${lv.mods.length?' · '+lv.mods.map(m=>tx(MODS[m].name)).join(', '):''}</div><button class="btn go" id="goBtn"${locked?' disabled':''}>${locked?t('lockedLvl',S.unlocked):t('startBtn')}</button>${APP&&!locked?`<button class="btn ghost go2" id="goAdBtn">${t('goldBtn',bonusGold(i))}${adBadge()}</button>`:''}${hardLv&&!locked?`<button class="btn ghost shop-open" id="lvShopBtn">${t('recItems')} · 💎 <span class="gemCount">${S.gems||0}</span></button>`:''}`;
+  box.innerHTML=`<div class="gseg dseg rdseg" id="diffLv"></div><h3>${t('levelN',i+1)} · ${lv.name}</h3><div class="meta">${lv.boss?'👑 '+t('bossLvl')+' · ':''}${wavesLabel(lv.waves)} · ★ ${S.stars[i]||0}/3 · 💎 ${(S.lgem||{})[i]||0}${lv.mods.length?' · '+lv.mods.map(m=>tx(MODS[m].name)).join(', '):''}</div><button class="btn go" id="goBtn"${locked?' disabled':''}>${locked?t('lockedLvl',S.unlocked):t('startBtn')}</button>${ADS&&!locked?`<button class="btn ghost go2" id="goAdBtn">${t('goldBtn',bonusGold(i))}${adBadge()}</button>`:''}${hardLv&&!locked?`<button class="btn ghost shop-open" id="lvShopBtn">${t('recItems')} · 💎 <span class="gemCount">${S.gems||0}</span></button>`:''}`;
   renderDiffSeg($('#diffLv'),()=>{});
   if(locked)return;
   $('#goBtn').addEventListener('click',()=>{ensureAudio();sfx('ui');startLevel(i);});
   const lsb=$('#lvShopBtn');if(lsb)lsb.addEventListener('click',()=>{sfx('ui');shopFrom='levels';renderShop();showScreen('shopScr');});
-  if(APP)$('#goAdBtn').addEventListener('click',()=>{ensureAudio();sfx('ui');watchAd('gold',ok=>{startLevel(i);if(ok){G.gold+=bonusGold(i);banner(t('goldN',bonusGold(i)),'');coinBurst(9);}});});
+  if(ADS&&$('#goAdBtn'))$('#goAdBtn').addEventListener('click',()=>{ensureAudio();sfx('ui');watchAd('gold',ok=>{startLevel(i);if(ok){G.gold+=bonusGold(i);banner(t('goldN',bonusGold(i)),'');coinBurst(9);}});});
 }
 function drawPreview(cv,i){
   const d=Math.min(2,devicePixelRatio||1),wide=window.AUTOMAPS&&AUTOMAPS[i],w=wide?96:64,h=wide?54:92;cv.width=w*d;cv.height=h*d;const g=cv.getContext('2d');g.scale(d,d);
@@ -3431,16 +3432,16 @@ function endLevel(win){if(G&&G.lv&&G.lv.endless&&!G.demo){endEndless();return;}t
   if(win&&window.lbOnWin){const lr=lbOnWin();if(lr)$('#endStats').innerHTML+=`<div class="chip rew lbchip"><span>🏆</span><b>${lr.pts.toLocaleString()} ${t('lbPts')}</b>${lr.best?`<i>${t('lbBest')}</i>`:''}</div>`;}
   try{window.lbReview&&lbReview(G.L,stars,win);}catch(e){}
   $('#nextBtn').hidden=!win;{const ub=$('#endUpgBtn');ub.hidden=!(win&&upgNudge());if(!ub.hidden){ub.textContent=t('upgNudgeBtn',tx(TOWERS.cannon.name));S.upgNag=(S.upgNag|0)+1;save();}}$('#endLevelsBtn').hidden=win;$('#endLevelsBtn').textContent=t('levelsMenu');
-  const xb=$('#xpAdBtn'),gk=(G.easy?'e':'h')+G.L;S.adL=S.adL||{};xb.hidden=!(APP&&win&&!S.adL[gk]&&(G.easy?prevStars===0:!!G.fh));xb.disabled=false;
+  const xb=$('#xpAdBtn'),gk=(G.easy?'e':'h')+G.L;S.adL=S.adL||{};xb.hidden=!(ADS&&win&&!S.adL[gk]&&(G.easy?prevStars===0:!!G.fh));xb.disabled=false;
   if(!xb.hidden){S.adL[gk]=1;save();xb.innerHTML=t('adGems',10)+adBadge();xb.onclick=()=>{xb.disabled=true;watchAd('gems',ok=>{if(ok){addGems(10,false);xb.textContent='+10 💎';sfx('level');rewardFly('gem',10,xb,S.gems||0,{delay:120});}else xb.disabled=false;});};}
   const eh=$('#endHint');eh.hidden=true;const nh=win?HORDER.find(id=>HEROES[id].unlock>0&&HEROES[id].unlock>=before&&HEROES[id].unlock<S.unlocked):null;
   if(trialHero&&!nh){eh.innerHTML=`<b>👑 ${t('trialBuy',tx(HEROES[G.hero.type].name))}</b>`;eh.hidden=false;}
   if(nh){eh.innerHTML=`<b>🎉 ${t('newHero')}</b><br>${tx(HEROES[nh].name)} — ${tx(HEROES[nh].desc)}`;eh.hidden=false;}
   else if(!win&&losses>=1){eh.innerHTML=adviceHTML(G.L,losses);eh.hidden=false;}
   endCtx={L:G.L,show:!win&&losses>=2};endBuyBtns();
-  const rab=$('#retryAdBtn');rab.hidden=!(APP&&!win&&losses>=3);rab.disabled=false;
+  const rab=$('#retryAdBtn');rab.hidden=!(ADS&&!win&&losses>=3);rab.disabled=false;
   if(!rab.hidden){const L=G.L,bg=bonusGold(L);rab.innerHTML=t('retryGold',bg)+adBadge();rab.onclick=()=>{rab.disabled=true;watchAd('gold',ok=>{if(!ok){rab.disabled=false;return;}const old=G;startLevel(L);const go=()=>{if(G&&G!==old&&G.L===L){G.gold+=bg;banner(t('goldN',bg),'');coinBurst(9);}else setTimeout(go,200);};go();});};}
-  const sbn=$('#starAdBtn');sbn.hidden=!(APP&&win&&newStars>0);sbn.disabled=false;
+  const sbn=$('#starAdBtn');sbn.hidden=!(ADS&&win&&newStars>0);sbn.disabled=false;
   if(!sbn.hidden){sbn.innerHTML=t('starBtn',newStars)+adBadge();sbn.onclick=()=>{sbn.disabled=true;watchAd('stars',ok=>{if(ok){S.bonusStars=(S.bonusStars||0)+newStars;save();sbn.textContent=t('starDone');sfx('level');}else sbn.disabled=false;});};}
   showScreen('endScr');
   if(win){const gg=gemGain,ns=newStars;setTimeout(()=>{if($('#endScr').hidden)return;const ch=[...document.querySelectorAll('#endStats .chip.rew')];
@@ -3563,8 +3564,7 @@ const reviveGold=()=>G&&G.L>=39?Math.round(sosGold(G.L)*.6):0;
 const adBadge=()=>STORE.adFree?'':`<span class="ad-badge"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>${t('adTag')}</span>`;
 function appCall(fn,dflt){try{return APP?fn():dflt;}catch(e){return dflt;}}
 function renderStoreBtns(){
-  const rb=$('#removeAdsBtn'),pb=$('#privacyBtn');
-  rb.hidden=true;if(!rb.hidden)rb.textContent=t('removeAds')+(STORE.price?' · '+STORE.price:'');
+  const pb=$('#privacyBtn');
   pb.hidden=!appCall(()=>APP.privacyRequired(),false);
   const sp=salePct();['#shopBtn','#pauseShop'].forEach(q=>{const b=$(q);if(!b)return;b.classList.toggle('onsale',sp>0);if(sp>0)b.dataset.sale='-'+sp+'%';else delete b.dataset.sale;});
 }
@@ -3627,9 +3627,7 @@ function renderShop(){gemInit();updGems();if(APP){try{STORE.prices=JSON.parse(ap
     const tb=c.querySelector('.trial');if(tb)tb.addEventListener('click',()=>{S.trial[id]=1;S.hero=id;save();sfx('level');showHint(t('trialStarted'));setTimeout(()=>showHint(null),2500);renderShop();});
     c.querySelector('.money').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.buy(HERO_SKU(id)));});hb.appendChild(c);}
   if(HORDER.some(id=>HEROES[id].paid&&!heroOwned(id))){const c=document.createElement('div');c.className='shop-card hero pack';c.innerHTML=`${saleTag(PACK_SKU)}<span class="ic">👑</span><b>${t('heroPack')}</b><span class="d">${t('heroPackD')}</span><button class="money">${priceHtml(PACK_SKU,'149 kr')}</button>`;c.querySelector('.money').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.buy(PACK_SKU));});hb.appendChild(c);}
-  const gb=$('#shopGems');gb.innerHTML='';const left=adGemsLeft();
-  const ad=document.createElement('div');ad.className='shop-card';ad.innerHTML=`<span class="ic">🎬</span><b>${t('adGems',AD_GEMS)}</b><span class="d">${left?t('adGemsLeft',left):t('adGemsNone')}</span><button>${t('adGems',AD_GEMS)}</button>`;
-  ad.hidden=true;const ab=ad.querySelector('button');ab.disabled=!left||!APP;ab.addEventListener('click',()=>{if(!adGemsLeft())return;ab.disabled=true;watchAd('gems',ok=>{if(ok){S.adN=(S.adN||0)+1;addGems(AD_GEMS,false);sfx('coin');}renderShop();});});gb.appendChild(ad);
+  const gb=$('#shopGems');gb.innerHTML='';
   if(APP)for(const pk of GEMPACKS){const pr=(STORE.prices||{})[pk.id]||'';const c=document.createElement('div');c.className='shop-card';
     c.innerHTML=`${saleTag(pk.id)}<span class="ic">${pk.ic}</span><b>${t('gemPack',pk.n)}</b><span class="d"></span><button class="money">${priceHtml(pk.id,t('buyN'))}</button>`;
     c.querySelector('button').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.buy(pk.id));});gb.appendChild(c);}
@@ -3666,12 +3664,7 @@ function watchAd(tag,cb){
   if(!appCall(()=>{APP.rewarded(tag);return true;},false)){adShowing=false;audioHold(false);delete rewardCbs[tag];cb(false);}
 }
 window.__onRewarded=function(tag,ok){adShowing=false;audioHold(false);const cb=rewardCbs[tag];delete rewardCbs[tag];if(!ok&&tag!=='sos')showHint(t('adFail')),setTimeout(()=>showHint(null),2500);if(cb)cb(!!ok);};
-function maybeInterstitial(){return; /* removed (Dec 2026): no ads between levels */
-  if(!APP||STORE.adFree||!G||G.demo)return;
-  S.ends=(S.ends||0)+1;save();
-  if(G.L<2||S.ends%2!==0)return;
-  adShowing=true;audioHold(true);if(!appCall(()=>{APP.interstitial();return true;},false)){adShowing=false;audioHold(false);}
-}
+function maybeInterstitial(){} /* no ads between levels */
 __bs(4);window.__onInterDone=function(){adShowing=false;audioHold(false);};
 window.__onStore=function(adFree,price,fresh){const was=STORE.adFree;STORE.adFree=!!adFree;STORE.price=price||'';try{STORE.prices=JSON.parse(appCall(()=>APP.prices(),'{}')||'{}');STORE.owned=JSON.parse(appCall(()=>APP.owned(),'[]')||'[]');}catch(e){}readSales();window.__onGems();if(!$('#heroScr').hidden)renderHeroes();if(!$('#shopScr').hidden)renderShop();renderStoreBtns();if(STORE.adFree&&!was&&fresh)banner(t('adFreeThanks'),'');if(!$('#levels').hidden)renderInfo();};
 function offerRevive(){
@@ -3688,7 +3681,6 @@ $('#reviveBtn').addEventListener('click',()=>{$('#reviveBtn').disabled=true;watc
 });});
 $('#sosBtn').addEventListener('click',()=>{const sb=$('#sosBtn');if(!G||G.sosUsed)return;sb.disabled=true;const was=G.paused;G.paused=true;sb.innerHTML='…';watchAd('sos',ok=>{G.paused=was;G.sosUsed=true;sb.hidden=true;const g=sosGold(G.L);G.gold+=g;sfx('coin');sfx('level');banner(t('sosGot',g),'');});});
 $('#giveUpBtn').addEventListener('click',()=>{sfx('ui');G.paused=false;endLevel(false);});
-$('#removeAdsBtn').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.buyRemoveAds());});
 $('#privacyBtn').addEventListener('click',()=>{sfx('ui');appCall(()=>APP.privacyOptions());});
 /* hooks for the Android app shell */
 window.__appPause=function(){if(!adShowing)pauseGame();};

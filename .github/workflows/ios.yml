@@ -69,7 +69,7 @@ jobs:
 
   appstore:
     # Signed build + upload to App Store Connect (TestFlight). Runs only by hand, once the Apple account secrets exist:
-    # APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the .p8 file content), ADMOB_IOS_APP_ID.
+    # APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the .p8 file content).
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15-intel
     timeout-minutes: 60
@@ -78,7 +78,6 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      ADMOB_IOS_APP_ID: ${{ secrets.ADMOB_IOS_APP_ID }}
     steps:
       - name: Check the Apple secrets
         run: |
@@ -95,7 +94,6 @@ jobs:
       - name: Generate the Xcode project
         working-directory: ios
         run: |
-          if [ -n "$ADMOB_IOS_APP_ID" ]; then sed -i '' "s#ADMOB_APP_ID: .*#ADMOB_APP_ID: $ADMOB_IOS_APP_ID#" project.yml; fi
           sed -i '' "s#CURRENT_PROJECT_VERSION: .*#CURRENT_PROJECT_VERSION: \"${{ github.run_number }}\"#" project.yml
           xcodegen generate
 

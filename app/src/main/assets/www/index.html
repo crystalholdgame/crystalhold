@@ -1578,7 +1578,7 @@ const EARLYN=20,EARLYG=1.5; /* Easy, levels 1-20: +50% start gold and kill gold 
 const EZK=1.2; /* Easy campaign: all enemies +20% HP (1.9.9, owner request); Endless unchanged */
 const EZB=[1.31,1.15,.93,.94,1.08,.98,.88,1.55,1.06,.9],HDB=[1.32,.87,1.06,.77,.61,.58,.7,.48,.48,.56],HBOSS=2.2;
 /* Easy: per-level corrections (level index -> HP factor) on top of EZB, for levels that the block factor alone leaves too easy or unwinnable */
-const EZX={5:.95,6:.95,7:.95,8:.95,9:.95,15:.95,16:.95,17:.95,18:.95,19:.95,70:1.28,71:1.03,72:1.22,73:.97,74:1.05,75:.55,76:1.15,77:.85,78:.7,79:.68};
+const EZX={5:.9,6:.95,7:.75,8:.95,9:.85,15:.75,16:.75,17:.8,18:.9,19:.95,70:1.28,71:1.03,72:1.22,73:.97,74:1.05,75:.55,76:1.15,77:.85,78:.7,79:.68};
 const bandK=(T,i)=>{const x=Math.max(0,Math.min(9,i/10-.5)),a=Math.floor(x),b=Math.min(9,a+1);return T[a]+(T[b]-T[a])*(x-a);};
 function spawnEnemy(type,d=-2,pi=0){
   const b=ENEMIES[type],lv=G.lv,w=Math.max(1,G.wave),i=G.L;
@@ -2170,7 +2170,10 @@ function init3D(){
   if(S.gfxCheck){delete S.gfxCheck;try{const c=document.createElement('canvas').getContext('webgl'),ext=c&&c.getExtension('WEBGL_debug_renderer_info'),gpu=ext?c.getParameter(ext.UNMASKED_RENDERER_WEBGL):'';if(/Mali-(G31|G51|G52|G57|G68|T)|Adreno \(TM\) ([1-5]\d\d|6[01]\d)|PowerVR/i.test(gpu))S.gfx='med';const mem=navigator.deviceMemory||8,cores=navigator.hardwareConcurrency||8;if(mem<=4||cores<=4)S.gfx='med';if(mem<=2||/Mali-(G31|T)|Adreno \(TM\) [1-4]\d\d/i.test(gpu))S.gfx='low';S.gpu=gpu;save();}catch(e){}}
   if(window.__safe)S.gfx='low'; /* the first-run graphics check above may only lower the level, never raise it in safe mode */
   V.q=S.gfx||'high';V.hq=V.q!=='low';V.ultra=V.q==='high';
-  V.r.setPixelRatio(Math.min(V.q==='low'?1:V.ultra?1.75:1.5,window.devicePixelRatio||1)); /* Low = lightest: render at 1x with no edge smoothing (changing the level reloads the page, so the context is rebuilt) */
+  /* weak graphics chip (PowerVR, small Mali) or a phone that was already slow/froze before: lighter drawing (about 20% fewer pixels, 1x effects layer, lower frame limit) so Android does not report "app not responding" */
+  try{const gl=V.r.getContext(),ex=gl&&gl.getExtension('WEBGL_debug_renderer_info'),g=ex?String(gl.getParameter(ex.UNMASKED_RENDERER_WEBGL)||''):'';if(g&&!S.gpu)S.gpu=g;V.gpu=g||S.gpu||'';}catch(e){V.gpu=S.gpu||'';}
+  V.weak=!!(window.__safe||(S.slowSec|0)>=3||/PowerVR|Mali-(G31|G51|G52|G57|G68|T)/i.test(V.gpu));
+  V.r.setPixelRatio(Math.min(V.q==='low'?1:V.ultra?1.75:1.5,window.devicePixelRatio||1)*(V.weak?.8:1)); /* Low = lightest: render at 1x with no edge smoothing (changing the level reloads the page, so the context is rebuilt) */
   V.r.shadowMap.enabled=false;V.r.shadowMap.type=V.ultra?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
   V.scene=new THREE.Scene();V.scene.background=new THREE.Color('#a8c4a0');V.scene.fog=new THREE.Fog('#a8c4a0',17,36);
   V.cam=new THREE.PerspectiveCamera(30,1,.1,140);
@@ -3702,7 +3705,7 @@ window.__appBack=function(){
 };
 
 /* ================= boot & loop ================= */
-function resize(){const r=$('#stage').getBoundingClientRect();W=Math.max(1,Math.floor(r.width));H=Math.max(1,Math.floor(r.height));DPR=Math.min(2,window.devicePixelRatio||1);fxc.width=W*DPR;fxc.height=H*DPR;if(V.ready){V.r.setSize(W,H,false);fitCamera();}}
+function resize(){const r=$('#stage').getBoundingClientRect();W=Math.max(1,Math.floor(r.width));H=Math.max(1,Math.floor(r.height));DPR=Math.min(V.weak?1:2,window.devicePixelRatio||1);fxc.width=W*DPR;fxc.height=H*DPR;if(V.ready){V.r.setSize(W,H,false);fitCamera();}}
 let last=performance.now();
 /* automatic quality: if the phone cannot keep ~30 fps during play, step down quietly (saved for next launch) */
 const PW={t0:0,n:0,slow:0};
@@ -3710,13 +3713,15 @@ function perfWatch(now){if(!G||G.demo||G.paused||document.hidden){PW.t0=0;return
   /* quality never drops by itself: the player chooses it in the graphics setting.
      Only if the phone is really struggling (under 20 fps) the drawing resolution is lowered a little for this
      session, so a weak graphics chip is not overloaded until Android reports "app not responding". */
-  if(fps<20&&V.ready){const pr=V.r.getPixelRatio();if(pr>1.01){V.r.setPixelRatio(Math.max(1,pr-.25));V.r.setSize(W,H,false);}else if(fps<15&&S.gfx!=='low'){V.slowN=(V.slowN||0)+1;if(V.slowN>=3){S.gfx=S.gfx==='high'?'med':'low';save();V.slowN=0;evt('gfx_down',{to:S.gfx,fps:Math.round(fps)});}}}}
+  if(fps<20&&V.ready){S.slowSec=(S.slowSec|0)+1;if(S.slowSec===3)save();const pr=V.r.getPixelRatio();if(pr>.66){V.r.setPixelRatio(Math.max(.65,pr-.15));V.r.setSize(W,H,false);}else if(fps<15&&S.gfx!=='low'){V.slowN=(V.slowN||0)+1;if(V.slowN>=3){S.gfx=S.gfx==='high'?'med':'low';save();V.slowN=0;evt('gfx_down',{to:S.gfx,fps:Math.round(fps)});}}}}
 const FPS={on:false,n:0,t0:0,v:0,min:99,taps:[]};
 function fpsTick(now){if(!FPS.on)return;FPS.n++;if(!FPS.t0)FPS.t0=now;if(now-FPS.t0>=1000){FPS.v=Math.round(FPS.n*1000/(now-FPS.t0));if(G&&!G.demo&&!G.paused)FPS.min=Math.min(FPS.min,FPS.v);FPS.n=0;FPS.t0=now;const el=$('#fpsBox');if(el)el.textContent=`${FPS.v} fps · min ${FPS.min} · ${V.q} · fx ${G?G.parts.length:0}`;}}
 let LOWSKIP=0;
 function frame(now){
   if(MQ.gate){last=now;requestAnimationFrame(frame);return;}
-  if(V.q==='low'&&G&&!G.demo&&now-last<30){requestAnimationFrame(frame);return;}
+  /* frame limit: Low graphics draws about 30 per second everywhere (the menu background used to run without a limit); a weak graphics chip draws about 30 in play and about 20 on the menu background */
+  const gap=V.weak?(G&&!G.demo?30:45):(V.q==='low'?30:0);
+  if(gap&&now-last<gap){requestAnimationFrame(frame);return;}
   /* paused game: nothing moves, so draw at ~20 fps instead of full speed (less work for the graphics chip) */
   if(G&&!G.demo&&G.paused&&now-last<48){requestAnimationFrame(frame);return;}
   const dt=Math.min(.05,(now-last)/1000);last=now;if(G)G.flashN=0;fpsTick(now);
@@ -3750,7 +3755,7 @@ function updShow(){try{let b=$('#updBtn');if(!UPD){return;}
 setInterval(updShow,1500);
 __bs(5);showScreen('menu');
 /* app opened and the menu is on screen: count of opens (1 = first time), load time, graphics level */
-try{S.boots=(S.boots||0)+1;save();evt('app_ready',{n:Math.min(S.boots,99),secs:Math.round(performance.now()/1000),gfx:V.q||'none',gl:V.ready?1:0,unlocked:S.unlocked||1,safe:window.__safe?1:0});}catch(e){}
+try{S.boots=(S.boots||0)+1;save();evt('app_ready',{n:Math.min(S.boots,99),secs:Math.round(performance.now()/1000),gfx:V.q||'none',gl:V.ready?1:0,unlocked:S.unlocked||1,safe:window.__safe?1:0,weak:V.weak?1:0});}catch(e){}
 requestAnimationFrame(frame);
 try{gemInit();updGems();if(S.trial)for(const k in S.trial)if(S.trial[k]===2)S.trial[k]=3;}catch(e){}
 try{const ro=S.reopen;if(ro){delete S.reopen;save();if(ro==='heroScr'){curRegion=null;renderLevels();openHeroes();}else if(ro==='worldScr')openWorld();else if(ro==='gfx'&&S.reopenL!=null){const L=S.reopenL;delete S.reopenL;save();startLevel(L);}}}catch(e){}

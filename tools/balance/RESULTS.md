@@ -41,3 +41,9 @@ Easy, no items, no squads, levels 1-20, 3 strategies x 2 reps (bot, 2.4 stars pe
 | gold +50% and HP -5% (shipped) | 100 | 67 | 100 | 53 | 80 |
 
 Same setup with no permanent upgrades at all (`--spl 0`): 47% before, 76% after. Permanent upgrades barely change early outcomes, so the gold change is what moves the numbers. Noise is about +-9 points per block of 5 levels.
+
+## Dec 29: Easy levels 1-20 easier again (1.9.12)
+
+Owner request: make the first 20 Easy levels easier. Bot (cannons, balanced, control; 2 reps; no squads, no items, 2.4 stars per cleared level) before this change: 80% overall, blocks 1-5 / 6-10 / 11-15 / 16-20 = 100 / 63 / 100 / 57. Weak levels: 8 (0%), 10 (33%), 16 (17%), 17 (17%), 18 (50%).
+Change (Easy only, Hard and gold untouched): `EZX` HP factors for level indexes 5-9 and 15-19 changed from .95 each to 5:.90, 6:.95, 7:.75, 8:.95, 9:.85, 15:.75, 16:.75, 17:.80, 18:.90, 19:.95.
+After: 100% in every level (noise +-3 points; one run of level 2 lost in an intermediate test), average lives left on wins 81% (was 79%). Gold +100% for all 20 levels was not used: it made the early levels that were already 100% even easier. Hard, levels 1-5, no squads: 0 wins before and after (waves reached 4.87 vs 4.93).
